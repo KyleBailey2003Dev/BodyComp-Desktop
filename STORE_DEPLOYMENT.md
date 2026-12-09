@@ -60,7 +60,7 @@ The maker currently falls back to default package assets. Before submission, rep
 
 ## Backup, privacy, and data handling
 
-The live database stays outside OneDrive and other synced folders because SQLite WAL files are not safe for continuous file sync. Users choose a destination only when exporting a backup or selecting one to restore. BodyComp does not upload or synchronize records automatically.
+The live database stays outside OneDrive and other synced folders because SQLite WAL files are not safe for continuous file sync. Users choose a destination only when exporting a backup or selecting one to restore. Body Forge does not upload or synchronize records automatically.
 
 Export creates a consistent SQLite snapshot and encrypts it with AES-256-GCM using a key derived from the user's passphrase with scrypt. The passphrase is required to restore and cannot be recovered. Restore validates the backup format, authentication tag, checksum, database integrity, schema version, and foreign keys before asking for confirmation. It then creates a local pre-restore safety snapshot and replaces all local profiles and records. Restored profiles are signed out and require a password again.
 

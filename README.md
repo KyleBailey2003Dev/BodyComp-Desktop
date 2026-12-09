@@ -1,6 +1,6 @@
-# BodyComp Desktop
+# Body Forge
 
-The Windows desktop edition is a local-first Electron app, separate from the hosted web application. Desktop-only changes here do not alter the web deployment.
+Body Forge is a local-first Windows desktop Electron app, separate from the hosted web application. Desktop-only changes here do not alter the web deployment.
 
 The renderer loads packaged files and calls a narrow Electron IPC bridge. SQLite and migrations run in the Electron main process; there is no local HTTP listener, server process, or network account service. The database is stored under Electron's per-user data directory at `%APPDATA%\bodycomp-desktop` on Windows.
 
@@ -17,7 +17,7 @@ The database is created and migrated on first launch. In Settings, users can exp
 
 ## Local profiles
 
-BodyComp is offline-first. Each local profile has an independent SQLite database under Electron's per-Windows-user application-data directory. Select or create a profile on launch; no online account or environment configuration is required.
+Body Forge is offline-first. Each local profile has an independent SQLite database under Electron's per-Windows-user application-data directory. Select or create a profile on launch; no online account or environment configuration is required.
 
 ## Release
 

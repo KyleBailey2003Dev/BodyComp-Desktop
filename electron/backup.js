@@ -103,7 +103,7 @@ function decodeBackup(contents, passphrase) {
   try {
     backup = JSON.parse(contents);
   } catch {
-    fail("This file is not a valid BodyComp backup.");
+    fail("This file is not a valid Body Forge backup.");
   }
   if (backup?.format !== backupFormat || backup.version !== backupVersion) {
     fail("This backup format is not supported.");
@@ -226,10 +226,10 @@ function createBackupService({ database, dialog, databasePath }) {
   async function exportBackup(payload = {}) {
     const passphrase = requirePassphrase(payload.passphrase);
     const choice = await dialog.showSaveDialog({
-      title: "Save encrypted BodyComp backup",
-      defaultPath: `BodyComp-backup-${new Date().toISOString().slice(0, 10)}.bodycomp`,
+      title: "Save encrypted Body Forge backup",
+      defaultPath: `Body-Forge-backup-${new Date().toISOString().slice(0, 10)}.bodycomp`,
       filters: [
-        { name: "BodyComp encrypted backup", extensions: ["bodycomp"] },
+        { name: "Body Forge encrypted backup", extensions: ["bodycomp"] },
       ],
     });
     if (choice.canceled || !choice.filePath) return { canceled: true };
@@ -256,10 +256,10 @@ function createBackupService({ database, dialog, databasePath }) {
   async function restoreBackup(payload = {}) {
     const passphrase = requirePassphrase(payload.passphrase);
     const choice = await dialog.showOpenDialog({
-      title: "Choose a BodyComp backup",
+      title: "Choose a Body Forge backup",
       properties: ["openFile"],
       filters: [
-        { name: "BodyComp encrypted backup", extensions: ["bodycomp"] },
+        { name: "Body Forge encrypted backup", extensions: ["bodycomp"] },
       ],
     });
     if (choice.canceled || !choice.filePaths?.[0]) return { canceled: true };
@@ -285,7 +285,7 @@ function createBackupService({ database, dialog, databasePath }) {
 
       const confirmation = await dialog.showMessageBox({
         type: "warning",
-        title: "Replace local BodyComp data?",
+        title: "Replace local Body Forge data?",
         message: "Restoring will replace all profiles and data on this device.",
         detail:
           "A local safety snapshot will be created before replacement. You will need to sign in again after restore.",

@@ -1,9 +1,9 @@
 {
   "name": "bodycomp-desktop",
   "version": "0.1.0",
-  "productName": "BodyComp Desktop",
+  "productName": "Body Forge",
   "description": "An offline workout and body composition tracker.",
-  "author": "BodyComp Development",
+  "author": "Body Forge Development",
   "private": true,
   "main": "electron/main.js",
   "scripts": {

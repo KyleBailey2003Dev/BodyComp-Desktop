@@ -24,8 +24,8 @@ const msixConfig = {
     publisherDisplayName:
       process.env.MSIX_PUBLISHER_DISPLAY_NAME || "Kyle Bailey",
     packageVersion,
-    packageDisplayName: "BodyComp Desktop",
-    appDisplayName: "BodyComp Desktop",
+    packageDisplayName: "Body Forge",
+    appDisplayName: "Body Forge",
     packageDescription: packageInfo.description,
     packageMinOSVersion: "10.0.19041.0",
   },

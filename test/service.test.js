@@ -346,7 +346,7 @@ test("encrypted backups validate before replacing profiles and records", async (
   fs.writeFileSync(backupPath, "not a backup");
   await assert.rejects(
     service.invoke("backup:restore", [{ passphrase: "correct horse battery" }]),
-    /not a valid BodyComp backup/,
+    /not a valid Body Forge backup/,
   );
   assert.equal(service.invoke("bodyweight:list", []).length, 2);
 
