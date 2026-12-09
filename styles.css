@@ -325,17 +325,27 @@ h2 {
     auto;
 }
 
-#muscleCanvas {
+#muscleMap {
   display: block;
   width: 100%;
   height: 100%;
   min-height: 730px;
-  touch-action: none;
+  touch-action: manipulation;
 }
 
-#muscleCanvas:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: -3px;
+.body-map .body-chart-container {
+  min-height: 730px;
+  padding: 12px !important;
+}
+
+.body-map .body-chart-svg {
+  max-height: 70vh;
+}
+
+.body-map .body-chart-muscle:focus-visible {
+  stroke: var(--accent) !important;
+  stroke-width: 0.35 !important;
+  filter: drop-shadow(0 0 2px var(--accent)) !important;
 }
 
 .visually-hidden {

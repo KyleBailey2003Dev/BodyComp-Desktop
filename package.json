@@ -26,5 +26,8 @@
   },
   "allowScripts": {
     "electron@44.6.0": true
+  },
+  "dependencies": {
+    "body-muscles": "^1.0.0"
   }
 }

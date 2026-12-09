@@ -12,6 +12,8 @@ Requirements: Node.js 22.12 or newer and npm. For Windows setup commands,
 including the PowerShell `npm.cmd` workaround, see [DEVELOPMENT.md](DEVELOPMENT.md).
 The app works offline after installation. Run `npm test` for SQLite
 persistence, profile isolation, validation, and backup/restore tests.
+The recovery map uses the locally bundled `body-muscles` library; its Apache
+license and attribution notice are included with the packaged dependency.
 
 The database is created and migrated on first launch. In Settings, users can export an encrypted full-profile backup or restore one after validation and confirmation. The live database must stay in the app-data folder; a user may choose a OneDrive or other synced folder for backup files only.
 

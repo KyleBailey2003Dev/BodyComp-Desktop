@@ -57,24 +57,22 @@
               id="resetView"
               class="icon-button"
               type="button"
-              aria-label="Reset selected muscle"
-              title="Reset selected muscle"
+              aria-label="Clear selected muscle"
+              title="Clear selected muscle"
             >
               &#8634;
             </button>
           </div>
 
           <div class="canvas-wrap">
-            <canvas
-              id="muscleCanvas"
-              tabindex="0"
+            <div
+              id="muscleMap"
+              class="body-map"
               aria-label="Interactive back-facing human muscle map"
-              aria-describedby="mapInstructions"
-            ></canvas>
+            ></div>
             <p id="mapInstructions" class="visually-hidden">
-              Use the muscle group buttons to select a muscle. On the map, use
-              arrow keys to move through muscle groups and Enter or Space to
-              select one.
+              Use the muscle group buttons or focus a body region and press
+              Enter or Space to select a muscle group.
             </p>
           </div>
         </section>
@@ -84,8 +82,8 @@
             <p class="eyebrow">Selected Muscle</p>
             <h2 id="detailTitle">Full Body</h2>
             <p id="muscleDescription">
-              Hover over a muscle group to highlight it. Click a region to focus
-              the view and inspect that group.
+              Hover over a muscle group to highlight it. Click a region or group
+              button to inspect recovery and training details.
             </p>
           </section>
 
@@ -118,6 +116,8 @@
     <script src="ui-utils.js"></script>
     <script src="api.js"></script>
     <script src="profile-menu.js"></script>
+    <script src="node_modules/body-muscles/dist/umd/body-muscles.umd.min.js"></script>
+    <script src="body-map-utils.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
