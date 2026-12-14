@@ -16,7 +16,7 @@ const recoveryPalette = {
   moderate: "#e5a94a",
   high: "#d95f68",
 };
-const recoveryDemandThresholds = { ready: 20, light: 50, moderate: 75 };
+const recoveryDemandThresholds = { ready: 15, light: 50, moderate: 75 };
 
 const muscles = [
   {

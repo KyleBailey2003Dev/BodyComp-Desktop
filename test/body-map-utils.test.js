@@ -48,8 +48,8 @@ test("library regions map to the app's recovery groups", () => {
 
 test("recovery demand maps to discrete body-map intensity levels", () => {
   assert.equal(recoveryIntensity(undefined), 1);
-  assert.equal(recoveryIntensity(20), 1);
-  assert.equal(recoveryIntensity(21), 4);
+  assert.equal(recoveryIntensity(15), 1);
+  assert.equal(recoveryIntensity(16), 4);
   assert.equal(recoveryIntensity(50), 4);
   assert.equal(recoveryIntensity(51), 7);
   assert.equal(recoveryIntensity(75), 7);

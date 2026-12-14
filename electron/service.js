@@ -5,6 +5,7 @@ const {
   calculateMuscleRecovery,
   calculateSetStimulus,
   combineDemands,
+  combineSetDemands,
   estimateOneRepMax,
   estimateRecoveryDuration,
   estimateTransitionHours,
@@ -210,6 +211,7 @@ function readMuscleRecovery(database, profileId, nowMilliseconds = Date.now()) {
     const performance = performanceBySession.get(key) || {
       muscleGroupId: row.muscleGroupId,
       exerciseId: row.exerciseId,
+      workoutId: row.workoutId,
       startedAt: row.startedAt,
       strength: 0,
     };
@@ -226,6 +228,7 @@ function readMuscleRecovery(database, profileId, nowMilliseconds = Date.now()) {
   }
 
   const transitionsByMuscle = new Map();
+  const referenceStrengthByWorkoutExercise = new Map();
   for (const [key, history] of performancesByExercise) {
     history.sort(
       (left, right) => Date.parse(left.startedAt) - Date.parse(right.startedAt),
@@ -234,6 +237,10 @@ function readMuscleRecovery(database, profileId, nowMilliseconds = Date.now()) {
     for (let index = 1; index < history.length; index += 1) {
       const previous = history[index - 1];
       const current = history[index];
+      referenceStrengthByWorkoutExercise.set(
+        `${current.workoutId}:${current.exerciseId}`,
+        previous.strength,
+      );
       const elapsedHours =
         (Date.parse(current.startedAt) - Date.parse(previous.startedAt)) /
         3_600_000;
@@ -264,7 +271,14 @@ function readMuscleRecovery(database, profileId, nowMilliseconds = Date.now()) {
       rirTotal: 0,
       exercises: new Set(),
     };
-    session.stimulusParts.push(calculateSetStimulus(row));
+    session.stimulusParts.push(
+      calculateSetStimulus({
+        ...row,
+        referenceOneRepMax: referenceStrengthByWorkoutExercise.get(
+          `${row.workoutId}:${row.exerciseId}`,
+        ),
+      }),
+    );
     session.totalSets += 1;
     session.rirTotal += row.rir === null ? 2 : Number(row.rir);
     session.exercises.add(row.exerciseName);
@@ -284,7 +298,7 @@ function readMuscleRecovery(database, profileId, nowMilliseconds = Date.now()) {
     ];
     const sessions = storedSessions.map((session) => ({
       ...session,
-      stimulus: combineDemands(session.stimulusParts),
+      stimulus: combineSetDemands(session.stimulusParts),
       recoveryHours: learned.recoveryHours,
     }));
     const recovery = calculateMuscleRecovery(sessions, nowMilliseconds);

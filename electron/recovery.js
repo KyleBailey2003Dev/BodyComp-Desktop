@@ -2,10 +2,18 @@ const DEFAULT_RECOVERY_HOURS = 48;
 const MIN_RECOVERY_HOURS = 18;
 const MAX_RECOVERY_HOURS = 96;
 const MIN_LEARNING_TRANSITIONS = 3;
-const READY_DEMAND_THRESHOLD = 20;
+const READY_DEMAND_THRESHOLD = 15;
+const SET_STIMULUS_SCALE = 12;
 
 function clamp(value, minimum, maximum) {
   return Math.max(minimum, Math.min(maximum, value));
+}
+
+function repsInReserve(rir) {
+  const hasRir = rir !== null && rir !== undefined && rir !== "";
+  return hasRir && Number.isFinite(Number(rir))
+    ? clamp(Number(rir), 0, 10)
+    : 2;
 }
 
 function estimateOneRepMax(weightKg, reps, rir) {
@@ -14,33 +22,51 @@ function estimateOneRepMax(weightKg, reps, rir) {
   if (!Number.isFinite(weight) || weight <= 0) return null;
   if (!Number.isFinite(repetitionCount) || repetitionCount <= 0) return null;
 
-  const hasRir = rir !== null && rir !== undefined && rir !== "";
-  const reserve =
-    hasRir && Number.isFinite(Number(rir)) ? clamp(Number(rir), 0, 10) : 2;
-  const effectiveReps = clamp(repetitionCount + (10 - reserve), 1, 12);
+  const effectiveReps = clamp(repetitionCount + repsInReserve(rir), 1, 12);
   return weight * (1 + effectiveReps / 30);
 }
 
-function calculateSetStimulus({ weightKg, reps, rir, loadFactor = 1 }) {
+function calculateSetStimulus({
+  weightKg,
+  reps,
+  rir,
+  loadFactor = 1,
+  referenceOneRepMax,
+}) {
   const oneRepMax = estimateOneRepMax(weightKg, reps, rir);
   if (oneRepMax === null) return 0;
 
-  const weight = Number(weightKg);
-  const hasRir = rir !== null && rir !== undefined && rir !== "";
-  const reserve =
-    hasRir && Number.isFinite(Number(rir)) ? clamp(Number(rir), 0, 10) : 2;
-  const effectiveReps = clamp(Number(reps) + (10 - reserve), 1, 12);
+  const reserve = repsInReserve(rir);
+  const reference = Number(referenceOneRepMax);
   const factor = Number.isFinite(Number(loadFactor))
     ? clamp(Number(loadFactor), 0.1, 2)
     : 1;
-  const relativeIntensity = weight / oneRepMax;
+  const performanceFactor =
+    Number.isFinite(reference) && reference > 0
+      ? clamp(oneRepMax / reference, 0.5, 1.2)
+      : 1;
   const effortFactor = 1 + (10 - reserve) / 10;
-  const repetitionFactor = effectiveReps / 12;
+  const repetitionFactor = clamp(Number(reps), 1, 12) / 12;
 
   return clamp(
-    14 * relativeIntensity * effortFactor * repetitionFactor * factor,
+    SET_STIMULUS_SCALE *
+      performanceFactor *
+      effortFactor *
+      repetitionFactor *
+      factor,
     0,
     70,
+  );
+}
+
+function combineSetDemands(demands) {
+  return clamp(
+    demands.reduce(
+      (total, demand) => total + clamp(Number(demand) || 0, 0, 100),
+      0,
+    ),
+    0,
+    100,
   );
 }
 
@@ -168,6 +194,7 @@ module.exports = {
   calculateMuscleRecovery,
   calculateSetStimulus,
   combineDemands,
+  combineSetDemands,
   estimateOneRepMax,
   estimateRecoveryDuration,
   estimateTransitionHours,

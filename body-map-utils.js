@@ -30,7 +30,7 @@
 
   function recoveryIntensity(recoveryDemand) {
     const demand = Number(recoveryDemand);
-    if (!Number.isFinite(demand) || demand <= 20) return 1;
+    if (!Number.isFinite(demand) || demand <= 15) return 1;
     if (demand <= 50) return 4;
     if (demand <= 75) return 7;
     return 9;

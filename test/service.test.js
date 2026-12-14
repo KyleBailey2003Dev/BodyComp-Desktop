@@ -245,6 +245,55 @@ test("recovery service learns muscle duration after three repeat transitions", (
   assert.equal(typeof pectorals.estimatedReadyAt, "string");
 });
 
+test("recovery service uses prior exercise performance as a stimulus reference", (t) => {
+  const context = createTestService();
+  t.after(() => context.close());
+  const { service, database } = context;
+  service.invoke("auth:register", [
+    {
+      email: "relative-intensity@example.test",
+      displayName: "Relative Intensity",
+      password: "relative-intensity-password-1",
+    },
+  ]);
+  const exercise = database
+    .prepare("SELECT id FROM exercises WHERE name = ?")
+    .get("Barbell bench press");
+  const now = Date.now();
+  const currentWorkoutAt = new Date(now).toISOString();
+  const workout = (startedAt, weightKg = 60) => ({
+    startedAt,
+    finishedAt: startedAt,
+    exercises: [
+      {
+        exerciseId: exercise.id,
+        sets: [
+          {
+            weightKg,
+            reps: 10,
+            rir: 1,
+            completedAt: startedAt,
+          },
+        ],
+      },
+    ],
+  });
+
+  service.invoke("workouts:create", [workout(currentWorkoutAt)]);
+  const initialDemand = service
+    .invoke("recovery:get", [])
+    .find((muscle) => muscle.slug === "pectorals").recoveryDemand;
+
+  service.invoke("workouts:create", [
+    workout(new Date(now - 120 * 3_600_000).toISOString(), 70),
+  ]);
+  const demandWithReference = service
+    .invoke("recovery:get", [])
+    .find((muscle) => muscle.slug === "pectorals").recoveryDemand;
+
+  assert.ok(demandWithReference < initialDemand);
+});
+
 test("timestamp-only workout updates preserve sets and move their recovery instant", (t) => {
   const context = createTestService();
   t.after(() => context.close());
