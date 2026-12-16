@@ -31,10 +31,6 @@
             <button id="addDay" class="text-button" type="button">+ Day</button>
           </div>
           <div id="routineDays" class="routine-days-list" aria-live="polite"></div>
-          <p id="routineStatus" class="form-status" role="status" aria-live="polite"></p>
-          <button id="submitDayWorkouts" class="button" type="button" disabled>
-            Submit Workouts for Day 1
-          </button>
         </aside>
 
         <section class="routine-customizations panel" aria-label="Customizations">
@@ -43,9 +39,26 @@
               <p class="eyebrow">Selected day</p>
               <h2 id="customizationTitle">Customizations</h2>
             </div>
-            <button id="deleteDay" class="button-secondary routine-icon-button" type="button">
-              Delete day
-            </button>
+            <div class="routine-day-header-actions">
+              <div class="routine-date-control">
+                <button
+                  id="toggleDayDateTime"
+                  class="routine-date-button"
+                  type="button"
+                  aria-expanded="false"
+                  aria-controls="dayDateTimePanel"
+                >
+                  <span class="routine-date-button-label">Workout date &amp; time</span>
+                </button>
+                <div id="dayDateTimePanel" class="routine-date-popover" hidden>
+                  <label for="dayDateTime">Workout date and time</label>
+                  <input id="dayDateTime" type="datetime-local" step="60" required />
+                </div>
+              </div>
+              <button id="deleteDay" class="button-secondary routine-icon-button" type="button">
+                Delete day
+              </button>
+            </div>
           </div>
 
           <div id="customizationEmpty" class="empty-state">
@@ -87,9 +100,13 @@
               <span id="summaryExerciseCount">0 exercises</span>
               <span id="summarySetCount">0 total sets</span>
             </div>
+            <p id="routineStatus" class="form-status" role="status" aria-live="polite"></p>
             <p class="auth-copy">
               Routine edits are saved automatically on this device. Choose a day and an exercise to review its progress.
             </p>
+            <button id="submitDayWorkouts" class="button" type="button" disabled>
+              Submit Workouts for Day 1
+            </button>
           </section>
         </aside>
       </section>

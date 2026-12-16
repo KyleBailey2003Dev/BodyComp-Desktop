@@ -466,6 +466,63 @@ h2 {
   align-items: center;
 }
 
+.routine-day-header-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+.routine-date-control {
+  position: relative;
+}
+
+.routine-date-button {
+  display: grid;
+  gap: 2px;
+  min-height: 38px;
+  max-width: 220px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 750;
+  text-align: left;
+}
+
+.routine-date-button::before {
+  content: "Workout date & time";
+  color: var(--muted);
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.routine-date-popover {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 8px);
+  right: 0;
+  display: grid;
+  gap: 7px;
+  width: min(280px, calc(100vw - 48px));
+  padding: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 750;
+}
+
+.routine-date-popover[hidden] {
+  display: none;
+}
+
 .routine-name-input {
   border: 0;
   border-bottom: 1px solid var(--line-strong);
@@ -557,9 +614,19 @@ h2 {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface-2);
+  cursor: pointer;
+  transition: border-color 140ms ease;
 }
 
 .routine-exercise-card.selected {
+  border-color: var(--accent);
+}
+
+.routine-exercise-card:hover {
+  border-color: var(--line-strong);
+}
+
+.routine-exercise-card.selected:hover {
   border-color: var(--accent);
 }
 
@@ -587,7 +654,7 @@ h2 {
 .routine-set-head,
 .routine-set-row {
   display: grid;
-  grid-template-columns: 36px repeat(4, minmax(0, 1fr));
+  grid-template-columns: 36px repeat(3, minmax(0, 1fr));
   gap: 6px;
   align-items: end;
 }
@@ -741,7 +808,8 @@ h2 {
 }
 
 .routine-submit-panel {
-  align-content: start;
+  grid-template-rows: auto auto 1fr auto;
+  align-content: stretch;
   min-height: 180px;
 }
 
@@ -754,9 +822,9 @@ h2 {
   font-weight: 800;
 }
 
-.routines-days > #submitDayWorkouts {
+.routine-submit-panel .button {
   width: 100%;
-  margin-top: auto;
+  align-self: end;
 }
 
 .workout-form,
@@ -1478,7 +1546,15 @@ textarea {
   }
 
   .routine-set-row {
-    grid-template-columns: 36px repeat(4, minmax(0, 1fr));
+    grid-template-columns: 36px repeat(3, minmax(0, 1fr));
+  }
+
+  .routine-day-header-actions {
+    flex-wrap: wrap;
+  }
+
+  .routine-date-button {
+    max-width: 190px;
   }
 
   .routines-insights {

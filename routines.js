@@ -13,6 +13,12 @@
   const exercisePicker = document.querySelector("#exercisePicker");
   const addExerciseButton = document.querySelector("#addExercise");
   const submitDayButton = document.querySelector("#submitDayWorkouts");
+  const toggleDayDateTimeButton = document.querySelector("#toggleDayDateTime");
+  const dayDateTimePanel = document.querySelector("#dayDateTimePanel");
+  const dayDateTimeInput = document.querySelector("#dayDateTime");
+  const dayDateTimeLabel = toggleDayDateTimeButton.querySelector(
+    ".routine-date-button-label",
+  );
   const routineStatus = document.querySelector("#routineStatus");
   const routineGraph = document.querySelector("#routineGraph");
   const summaryExerciseCount = document.querySelector("#summaryExerciseCount");
@@ -38,6 +44,9 @@
 
     if (saved && Array.isArray(saved.days) && saved.days.length) {
       saved.days.forEach((day) => {
+        if (!day.scheduledAt || Number.isNaN(Date.parse(day.scheduledAt))) {
+          day.scheduledAt = new Date().toISOString();
+        }
         day.exercises = Array.isArray(day.exercises) ? day.exercises : [];
         day.exercises.forEach((exercise) => {
           if (!exercise.id) exercise.id = crypto.randomUUID();
@@ -48,7 +57,6 @@
               : Number(set.weight);
             set.reps ??= "";
             set.rir ??= "";
-            set.durationSeconds ??= "";
           });
           if (!exercise.sets.length) exercise.sets.push(createSet());
         });
@@ -57,12 +65,17 @@
     }
     return {
       name: "My Routine",
-      days: [{ id: crypto.randomUUID(), name: "Day 1", exercises: [] }],
+      days: [{
+        id: crypto.randomUUID(),
+        name: "Day 1",
+        scheduledAt: new Date().toISOString(),
+        exercises: [],
+      }],
     };
   }
 
   function createSet() {
-    return { weightKg: "", reps: "", rir: "", durationSeconds: "" };
+    return { weightKg: "", reps: "", rir: "" };
   }
 
   function saveState() {
@@ -92,6 +105,25 @@
     const element = document.createElement("span");
     element.textContent = value;
     return element.innerHTML;
+  }
+
+  function toLocalDateTimeValue(value) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+    return localDate.toISOString().slice(0, 16);
+  }
+
+  function formatDateTime(value) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "Choose date & time";
+    return date.toLocaleString(undefined, {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
   }
 
   function renderDays() {
@@ -139,7 +171,7 @@
         </div>
         <div class="routine-set-table" role="group" aria-label="${escapeText(entry.name)} sets">
           <div class="routine-set-head" aria-hidden="true">
-            <span>Set</span><span>Weight (${weightUnit})</span><span>Reps</span><span>RIR</span><span>Time (sec)</span>
+            <span>Set</span><span>Weight (${weightUnit})</span><span>Reps</span><span>RIR</span>
           </div>
           <div class="routine-set-list">
             ${entry.sets
@@ -150,7 +182,6 @@
                     <label><span>Weight (${weightUnit})</span><input class="weight-done" type="number" min="0" step="0.5" value="${escapeText(displayedWeight(set.weightKg))}" /></label>
                     <label><span>Reps</span><input class="reps-done" type="number" min="1" max="10000" step="1" value="${escapeText(String(set.reps))}" /></label>
                     <label><span>RIR</span><input class="rir-done" type="number" min="0" max="10" step="1" value="${escapeText(String(set.rir))}" /></label>
-                    <label><span>Time (sec)</span><input class="duration-done" type="number" min="1" max="86400" step="1" value="${escapeText(String(set.durationSeconds))}" /></label>
                   </div>
                 `,
               )
@@ -181,6 +212,11 @@
     routineExercises.hidden = !day?.exercises.length;
     routineExercises.innerHTML = day ? day.exercises.map(renderExerciseCard).join("") : "";
     customizationTitle.textContent = day?.name || "Customizations";
+    dayDateTimeInput.value = day ? toLocalDateTimeValue(day.scheduledAt) : "";
+    dayDateTimeLabel.textContent = day
+      ? formatDateTime(day.scheduledAt)
+      : "Choose date & time";
+    toggleDayDateTimeButton.disabled = !day;
     submitDayButton.textContent = `Submit Workouts for ${day?.name || "Day"}`;
     submitDayButton.disabled = !day?.exercises.length;
     deleteDayButton.disabled = state.days.length <= 1;
@@ -189,6 +225,12 @@
       const entry = day?.exercises.find((item) => item.id === card.dataset.entryId);
       if (!entry) return;
 
+      card.addEventListener("click", (event) => {
+        if (event.target.closest("button, input, select, textarea, label")) return;
+        if (selectedExerciseEntryId === entry.id) return;
+        selectedExerciseEntryId = entry.id;
+        render();
+      });
       card.querySelector(".routine-exercise-select").addEventListener("click", () => {
         selectedExerciseEntryId = entry.id;
         render();
@@ -220,7 +262,6 @@
         );
         bindSetInput(row.querySelector(".reps-done"), set, "reps");
         bindSetInput(row.querySelector(".rir-done"), set, "rir");
-        bindSetInput(row.querySelector(".duration-done"), set, "durationSeconds");
       });
     });
 
@@ -263,10 +304,11 @@
 
     const points = workouts
       .map((workout) => {
-        const loggedExercise = workout.exercises.find(
+        const loggedExercises = workout.exercises.filter(
           (item) => Number(item.exerciseId) === Number(entry.exerciseId),
         );
-        const weights = loggedExercise?.sets
+        const weights = loggedExercises
+          .flatMap((loggedExercise) => loggedExercise.sets)
           .map((set) => Number(set.weightKg))
           .filter((weight) => Number.isFinite(weight) && weight >= 0);
         if (!weights?.length) return null;
@@ -427,7 +469,7 @@
   }
 
   function workoutPayload(day) {
-    const startedAt = new Date().toISOString();
+    const startedAt = new Date(day.scheduledAt).toISOString();
     return {
       startedAt,
       finishedAt: startedAt,
@@ -438,8 +480,6 @@
           weightKg: set.weightKg === "" ? undefined : Number(set.weightKg),
           reps: set.reps === "" ? undefined : Number(set.reps),
           rir: set.rir === "" ? undefined : Number(set.rir),
-          durationSeconds:
-            set.durationSeconds === "" ? undefined : Number(set.durationSeconds),
           completedAt: startedAt,
         })),
       })),
@@ -447,24 +487,16 @@
   }
 
   function validateDay(day) {
+    if (!day.scheduledAt || Number.isNaN(Date.parse(day.scheduledAt))) {
+      return "Choose a valid workout date and time before submitting.";
+    }
     for (const exercise of day.exercises) {
       if (!exercise.sets.length) return `${exercise.name} needs at least one set.`;
       for (let index = 0; index < exercise.sets.length; index += 1) {
         const set = exercise.sets[index];
         const setName = `${exercise.name}, set ${index + 1}`;
-        if (set.reps === "" && set.durationSeconds === "") {
-          return `${setName} needs reps or time before submission.`;
-        }
-        if (set.reps !== "" && (!Number.isInteger(Number(set.reps)) || Number(set.reps) < 1)) {
+        if (set.reps === "" || !Number.isInteger(Number(set.reps)) || Number(set.reps) < 1) {
           return `${setName} has invalid reps.`;
-        }
-        if (
-          set.durationSeconds !== "" &&
-          (!Number.isInteger(Number(set.durationSeconds)) ||
-            Number(set.durationSeconds) < 1 ||
-            Number(set.durationSeconds) > 86400)
-        ) {
-          return `${setName} has invalid time.`;
         }
         if (
           set.weightKg !== "" &&
@@ -521,8 +553,32 @@
   }
 
   routineNameInput.addEventListener("input", saveState);
+  toggleDayDateTimeButton.addEventListener("click", () => {
+    const isExpanded = toggleDayDateTimeButton.getAttribute("aria-expanded") === "true";
+    toggleDayDateTimeButton.setAttribute("aria-expanded", String(!isExpanded));
+    dayDateTimePanel.hidden = isExpanded;
+    if (!isExpanded) dayDateTimeInput.focus();
+  });
+  dayDateTimeInput.addEventListener("change", () => {
+    const day = selectedDay();
+    if (!day || !dayDateTimeInput.value) return;
+    const scheduledAt = new Date(dayDateTimeInput.value);
+    if (Number.isNaN(scheduledAt.getTime())) {
+      setStatus("Choose a valid workout date and time.", "error");
+      return;
+    }
+    day.scheduledAt = scheduledAt.toISOString();
+    saveState();
+    dayDateTimeLabel.textContent = formatDateTime(day.scheduledAt);
+    setStatus("");
+  });
   addDayButton.addEventListener("click", () => {
-    const day = { id: crypto.randomUUID(), name: `Day ${state.days.length + 1}`, exercises: [] };
+    const day = {
+      id: crypto.randomUUID(),
+      name: `Day ${state.days.length + 1}`,
+      scheduledAt: new Date().toISOString(),
+      exercises: [],
+    };
     state.days.push(day);
     selectedDayId = day.id;
     selectedExerciseEntryId = null;
