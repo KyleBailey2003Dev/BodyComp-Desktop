@@ -32,6 +32,11 @@ const NAV_CONFIG = [
     icon: "History",
   },
   {
+    label: "Routines",
+    href: "routines.html",
+    icon: "Routines",
+  },
+  {
     label: "Workout Encyclopedia",
     href: "workout-encyclopedia.html",
     icon: "ðŸ“Š",

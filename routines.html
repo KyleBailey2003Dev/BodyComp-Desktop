@@ -1,12 +1,99 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Routines - Body Forge</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell routines-app-shell">
+      <header class="titlebar workout-page-titlebar">
+        <div>
+          <p class="eyebrow">Body Forge</p>
+          <h1>Routines</h1>
+        </div>
+      </header>
 
-<header>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Routines</title>
-    <link rel="stylesheet" href="styles.css">
+      <section class="routines-layout" aria-label="Routine builder">
+        <aside class="routines-days panel" aria-label="Routine days">
+          <div class="routine-days-heading">
+            <div>
+              <p class="eyebrow">Routine</p>
+              <input
+                id="routineNameInput"
+                class="routine-name-input"
+                maxlength="80"
+                value="My Routine"
+                aria-label="Routine name"
+              />
+            </div>
+            <button id="addDay" class="text-button" type="button">+ Day</button>
+          </div>
+          <div id="routineDays" class="routine-days-list" aria-live="polite"></div>
+        </aside>
 
-    <
+        <section class="routine-customizations panel" aria-label="Customizations">
+          <div class="routine-section-heading">
+            <div>
+              <p class="eyebrow">Selected day</p>
+              <h2 id="customizationTitle">Customizations</h2>
+            </div>
+            <button id="deleteDay" class="button-secondary routine-icon-button" type="button">
+              Delete day
+            </button>
+          </div>
 
+          <div id="customizationEmpty" class="empty-state">
+            Select a day to customize its exercises.
+          </div>
+
+          <div id="routineExercises" class="routine-exercises" aria-live="polite"></div>
+
+          <div class="routine-add-exercise">
+            <label for="exercisePicker">Add exercise</label>
+            <div>
+              <select id="exercisePicker" disabled>
+                <option>Loading exercises...</option>
+              </select>
+              <button id="addExercise" class="button button-secondary" type="button" disabled>
+                Add
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <aside class="routines-insights" aria-label="Routine summary">
+          <section class="routine-graph-panel panel">
+            <div class="routine-section-heading">
+              <div>
+                <p class="eyebrow">Selected workout</p>
+                <h2>Progress</h2>
+              </div>
+            </div>
+            <div id="routineGraph" class="routine-graph" aria-label="Workout progress chart">
+              <div class="routine-chart-empty">
+                <span id="chartExerciseCount">0 exercises</span>
+                <span id="chartSetCount">0 sets</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="routine-submit-panel panel">
+            <div class="routine-summary">
+              <span id="summaryExerciseCount">0 exercises</span>
+              <span id="summarySetCount">0 total sets</span>
+            </div>
+            <p id="routineStatus" class="form-status" role="status"></p>
+            <button id="saveRoutine" class="button" type="button">Submit routine</button>
+          </section>
+        </aside>
+      </section>
+    </main>
+    <script src="nav-config.js"></script>
+    <script src="nav-utils.js"></script>
+    <script src="api.js"></script>
+    <script src="profile-menu.js"></script>
+    <script src="routines.js"></script>
+  </body>
 </html>

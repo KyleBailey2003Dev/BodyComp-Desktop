@@ -433,6 +433,250 @@ h2 {
   align-items: center;
 }
 
+.routines-app-shell {
+  width: min(1480px, calc(100% - 28px));
+}
+
+.routines-layout {
+  display: grid;
+  grid-template-columns: minmax(250px, 0.75fr) minmax(430px, 1.7fr) minmax(280px, 0.95fr);
+  gap: 16px;
+  min-height: 680px;
+}
+
+.routines-days,
+.routine-customizations,
+.routines-insights {
+  min-width: 0;
+}
+
+.routines-days {
+  align-content: start;
+  max-height: calc(100vh - 170px);
+  overflow-y: auto;
+}
+
+.routine-days-heading,
+.routine-section-heading,
+.routine-exercise-header,
+.routine-set-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+
+.routine-name-input {
+  border: 0;
+  border-bottom: 1px solid var(--line-strong);
+  border-radius: 0;
+  min-height: 38px;
+  padding: 5px 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 1.15rem;
+  font-weight: 850;
+}
+
+.routine-days-list {
+  display: grid;
+  gap: 10px;
+}
+
+.routine-day-card {
+  display: grid;
+  gap: 8px;
+  min-height: 150px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  text-align: left;
+}
+
+.routine-day-card.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.routine-day-name {
+  font-size: 1.05rem;
+  font-weight: 850;
+}
+
+.routine-day-count {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.routine-day-preview {
+  display: grid;
+  gap: 8px;
+  align-content: end;
+  min-height: 78px;
+  padding: 8px 0 2px;
+}
+
+.routine-day-preview i {
+  display: block;
+  width: var(--preview-width);
+  height: 2px;
+  background: var(--muted);
+  border-radius: 2px;
+  opacity: 0.65;
+}
+
+.routine-customizations {
+  align-content: start;
+  max-height: calc(100vh - 170px);
+  overflow-y: auto;
+}
+
+.routine-icon-button {
+  min-height: 38px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 800;
+}
+
+.routine-exercises {
+  display: grid;
+  gap: 12px;
+}
+
+.routine-exercise-card {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.routine-exercise-header h3 {
+  margin: 2px 0 0;
+  font-size: 1rem;
+}
+
+.routine-set-head,
+.routine-set-row {
+  display: grid;
+  grid-template-columns: 44px repeat(3, minmax(90px, 1fr));
+  gap: 8px;
+  align-items: end;
+}
+
+.routine-set-head {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.routine-set-list {
+  display: grid;
+  gap: 8px;
+}
+
+.routine-set-row {
+  align-items: center;
+}
+
+.routine-set-row label {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 750;
+}
+
+.routine-set-row label span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.routine-set-number {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--muted);
+  font-weight: 850;
+}
+
+.routine-add-exercise {
+  display: grid;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 750;
+}
+
+.routine-add-exercise > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.routines-insights {
+  display: grid;
+  grid-template-rows: minmax(280px, 1fr) minmax(180px, 0.55fr);
+  gap: 16px;
+}
+
+.routine-graph-panel,
+.routine-submit-panel {
+  align-content: start;
+}
+
+.routine-graph {
+  min-height: 220px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px),
+    var(--surface-2);
+  background-size: 36px 36px;
+}
+
+.routine-chart-empty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-weight: 800;
+}
+
+.routine-submit-panel {
+  grid-template-rows: auto 1fr auto;
+  align-items: end;
+}
+
+.routine-summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.routine-submit-panel .button {
+  width: 100%;
+}
+
 .workout-form,
 .workout-exercises {
   gap: 20px;
@@ -1114,6 +1358,50 @@ textarea {
   }
   .history-add-exercise {
     flex-direction: column;
+  }
+}
+
+@media (max-width: 1100px) {
+  .routines-layout {
+    grid-template-columns: minmax(220px, 0.65fr) minmax(400px, 1.35fr);
+  }
+
+  .routines-insights {
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: minmax(220px, 1fr);
+  }
+}
+
+@media (max-width: 780px) {
+  .routines-app-shell {
+    width: min(100% - 20px, 1480px);
+  }
+
+  .routines-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .routines-days,
+  .routine-customizations {
+    max-height: none;
+  }
+
+  .routine-days-list {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  }
+
+  .routine-set-head {
+    display: none;
+  }
+
+  .routine-set-row {
+    grid-template-columns: 44px repeat(3, minmax(80px, 1fr));
+  }
+
+  .routines-insights {
+    grid-column: auto;
+    grid-template-columns: 1fr;
   }
   .history-add-exercise select {
     min-width: 0;
