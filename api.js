@@ -40,6 +40,7 @@
 
   const api = {
     getRecovery: () => invoke("recovery:get"),
+    getProgressionSuggestions: () => invoke("progression:list"),
     getBodyweightMeasurements: () => invoke("bodyweight:list"),
     createBodyweightMeasurement: (measurement) =>
       invoke("bodyweight:create", measurement),

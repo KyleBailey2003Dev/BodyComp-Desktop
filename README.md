@@ -6,6 +6,11 @@ The renderer loads packaged files and calls a narrow Electron IPC bridge. SQLite
 
 The app uses Electron 44's bundled `node:sqlite` runtime and has integration coverage for migrations, persistence, profile isolation, and backups. Node currently marks this API Release Candidate; review its status and behavior before each Store release.
 
+The dashboard offers optional progression suggestions from the last three usable
+sessions per exercise. Load increases require repeated top-set performance and
+recorded RIR; bodyweight sets receive rep-only suggestions. Suggested sets are
+prefilled for review and can be edited before saving.
+
 ## Development
 
 Requirements: Node.js 22.12 or newer and npm. For Windows setup commands,

@@ -64,12 +64,32 @@
         <p id="apiStatus" class="api-status" role="status">
           Loading recovery data…
         </p>
+
+        <section class="panel progression-panel" aria-labelledby="progressionHeading">
+          <div>
+            <h2 id="progressionHeading">Progression ideas</h2>
+            <p class="progression-intro">
+              Optional suggestions compare your last three usable strongest
+              sets. Load increases require repeated performance and recorded
+              effort; bodyweight sets receive rep-only suggestions.
+            </p>
+          </div>
+          <p id="progressionStatus" class="form-status" role="status">
+            Loading exercise history…
+          </p>
+          <div id="progressionList" class="progression-list"></div>
+          <details id="progressionHistoryDetails" class="progression-history" hidden>
+            <summary></summary>
+            <ul id="progressionHistoryList"></ul>
+          </details>
+        </section>
       </section>
     </main>
     <script src="nav-config.js"></script>
     <script src="nav-utils.js"></script>
     <script src="api.js"></script>
     <script src="profile-menu.js"></script>
+    <script src="ui-utils.js"></script>
     <script src="dashboard.js"></script>
   </body>
 </html>

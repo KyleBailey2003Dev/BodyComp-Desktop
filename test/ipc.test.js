@@ -28,6 +28,7 @@ test("IPC invokes only allowlisted operations from the local main frame", async 
 
   assert.equal(registeredChannel, "bodycomp:invoke");
   assert.ok(allowedMethods.has("workouts:create"));
+  assert.ok(allowedMethods.has("progression:list"));
   await registeredHandler(event, "workouts:list", []);
   assert.deepEqual(serviceCalls, [["workouts:list", []]]);
   await assert.rejects(

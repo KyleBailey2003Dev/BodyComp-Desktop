@@ -21,6 +21,9 @@
   let muscleGroups = [];
   let workoutExercises = [];
   let customMuscleAssignments = [];
+  const requestedExerciseId = new URLSearchParams(
+    window.location.search,
+  ).get("exerciseId");
 
   function localDateTimeParts(value = new Date()) {
     const offset = value.getTimezoneOffset() * 60_000;
@@ -149,6 +152,46 @@
     renderWorkout();
   }
 
+  function populateExercisePicker() {
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "Select an exercise";
+    picker.replaceChildren(placeholder);
+    exercises.forEach((exercise) => {
+      const option = document.createElement("option");
+      option.value = String(exercise.id);
+      option.textContent = exercise.name;
+      picker.append(option);
+    });
+  }
+
+  function addExerciseDraft(selected, initialSets, weightUnit = "kg") {
+    const sets = initialSets?.length
+      ? initialSets.map((set) => ({
+          weight:
+            set.weightKg === null || set.weightKg === undefined
+              ? ""
+              : String(
+                  window.MuscleMapUtils.weightFromKg(
+                    set.weightKg,
+                    weightUnit,
+                  ),
+                ),
+          reps: String(set.reps ?? ""),
+          rir: "",
+        }))
+      : [{ weight: "", reps: "", rir: "" }];
+    workoutExercises.push({
+      ...selected,
+      localId:
+        window.crypto?.randomUUID?.() || String(Date.now() + Math.random()),
+      weightUnit,
+      sets,
+    });
+    setStatus("");
+    renderWorkout();
+  }
+
   function addSelectedExercise() {
     const selected = exercises.find(
       (exercise) => String(exercise.id) === picker.value,
@@ -157,15 +200,7 @@
       setStatus("Select an exercise before adding it.", "error");
       return;
     }
-    workoutExercises.push({
-      ...selected,
-      localId:
-        window.crypto?.randomUUID?.() || String(Date.now() + Math.random()),
-      weightUnit: "kg",
-      sets: [{ weight: "", reps: "", rir: "" }],
-    });
-    setStatus("");
-    renderWorkout();
+    addExerciseDraft(selected);
   }
 
   function renderWorkout() {
@@ -177,18 +212,31 @@
       card.className = "exercise-card";
       card.innerHTML = `
         <header class="exercise-card-header">
-          <div><h3>${exercise.name}</h3><p>${exercise.muscles.map((muscle) => muscle.name).join(" · ")}</p></div>
+          <div><h3 class="exercise-title"></h3><p class="exercise-muscles"></p></div>
           <button class="text-button remove-exercise" type="button">Remove</button>
         </header>
         <div class="set-entry-controls">
-          <label>Number of sets <input class="set-count" aria-label="${exercise.name} number of sets" type="number" min="1" step="1" value="${exercise.sets.length}" required></label>
-          <label>Weight unit <select class="weight-unit" aria-label="${exercise.name} weight unit"><option value="kg">Kilograms (kg)</option><option value="lb">Pounds (lb)</option></select></label>
+          <label>Number of sets <input class="set-count" type="number" min="1" step="1" value="${exercise.sets.length}" required></label>
+          <label>Weight unit <select class="weight-unit"><option value="kg">Kilograms (kg)</option><option value="lb">Pounds (lb)</option></select></label>
         </div>
-        <div class="set-table" role="group" aria-label="${exercise.name} sets">
+        <div class="set-table" role="group">
           <div class="set-header"><span>Set</span><span>Weight (${exercise.weightUnit})</span><span>Reps</span><span>RIR</span><span></span></div>
           <div class="set-rows"></div>
         </div>
         <button class="text-button add-set" type="button">+ Add set</button>`;
+      card.querySelector(".exercise-title").textContent = exercise.name;
+      card.querySelector(".exercise-muscles").textContent = exercise.muscles
+        .map((muscle) => muscle.name)
+        .join(" · ");
+      card
+        .querySelector(".set-count")
+        .setAttribute("aria-label", `${exercise.name} number of sets`);
+      card
+        .querySelector(".weight-unit")
+        .setAttribute("aria-label", `${exercise.name} weight unit`);
+      card
+        .querySelector(".set-table")
+        .setAttribute("aria-label", `${exercise.name} sets`);
       card.querySelector(".remove-exercise").addEventListener("click", () => {
         workoutExercises = workoutExercises.filter(
           (item) => item.localId !== exercise.localId,
@@ -212,27 +260,61 @@
       exercise.sets.forEach((set, index) => {
         const row = document.createElement("div");
         row.className = "set-row";
-        row.innerHTML = `<span>${index + 1}</span><input aria-label="Set ${index + 1} weight in kilograms" type="number" min="0" step="0.5" value="${set.weightKg}" placeholder="Optional"><input aria-label="Set ${index + 1} repetitions" type="number" min="1" step="1" value="${set.reps}" required><input aria-label="Set ${index + 1} reps in reserve" type="number" min="0" max="10" step="1" value="${set.rir}" placeholder="Optional"><button class="remove-set" type="button" aria-label="Remove set ${index + 1}">×</button>`;
-        const inputs = row.querySelectorAll("input");
-        inputs[0].value = set.weight;
-        inputs[0].required = true;
-        inputs[0].setAttribute(
+        const number = document.createElement("span");
+        number.textContent = String(index + 1);
+        const weightInput = document.createElement("input");
+        weightInput.type = "number";
+        weightInput.min = "0";
+        weightInput.step = "any";
+        weightInput.value = set.weight;
+        weightInput.required = true;
+        weightInput.placeholder = "Optional";
+        weightInput.setAttribute(
           "aria-label",
           `Set ${index + 1} weight in ${exercise.weightUnit === "lb" ? "pounds" : "kilograms"}`,
         );
-        ["weight", "reps", "rir"].forEach((field, fieldIndex) =>
-          inputs[fieldIndex].addEventListener("input", (event) => {
-            set[field] = event.target.value;
-          }),
+        weightInput.addEventListener("input", (event) => {
+          set.weight = event.target.value;
+        });
+        const repsInput = document.createElement("input");
+        repsInput.type = "number";
+        repsInput.min = "1";
+        repsInput.step = "1";
+        repsInput.value = set.reps;
+        repsInput.required = true;
+        repsInput.setAttribute("aria-label", `Set ${index + 1} repetitions`);
+        repsInput.addEventListener("input", (event) => {
+          set.reps = event.target.value;
+        });
+        const rirInput = document.createElement("input");
+        rirInput.type = "number";
+        rirInput.min = "0";
+        rirInput.max = "10";
+        rirInput.step = "1";
+        rirInput.value = set.rir;
+        rirInput.placeholder = "Optional";
+        rirInput.setAttribute(
+          "aria-label",
+          `Set ${index + 1} reps in reserve`,
         );
-        row.querySelector(".remove-set").addEventListener("click", () => {
+        rirInput.addEventListener("input", (event) => {
+          set.rir = event.target.value;
+        });
+        const removeSet = document.createElement("button");
+        removeSet.className = "remove-set";
+        removeSet.type = "button";
+        removeSet.setAttribute("aria-label", `Remove set ${index + 1}`);
+        removeSet.textContent = "×";
+        removeSet.addEventListener("click", () => {
           exercise.sets.splice(index, 1);
-          if (!exercise.sets.length)
+          if (!exercise.sets.length) {
             workoutExercises = workoutExercises.filter(
               (item) => item.localId !== exercise.localId,
             );
+          }
           renderWorkout();
         });
+        row.append(number, weightInput, repsInput, rirInput, removeSet);
         rows.append(row);
       });
       exerciseList.append(card);
@@ -264,19 +346,50 @@
   async function loadExercises() {
     try {
       exercises = await window.MuscleRecoveryApi.getExercises();
-      picker.innerHTML =
-        '<option value="">Select an exercise</option>' +
-        exercises
-          .map(
-            (exercise) =>
-              `<option value="${exercise.id}">${exercise.name}</option>`,
-          )
-          .join("");
+      populateExercisePicker();
       picker.disabled = false;
       addExercise.disabled = false;
     } catch (error) {
-      picker.innerHTML = "<option>Unable to load exercises</option>";
+      const option = document.createElement("option");
+      option.textContent = "Unable to load exercises";
+      picker.replaceChildren(option);
       setStatus(error.message || "Unable to load local exercises.", "error");
+      console.error(error);
+      return;
+    }
+
+    if (!requestedExerciseId) return;
+    const selected = exercises.find(
+      (exercise) => String(exercise.id) === requestedExerciseId,
+    );
+    if (!selected) {
+      setStatus("The suggested exercise is no longer available.", "error");
+      return;
+    }
+    try {
+      const [suggestions, settings] = await Promise.all([
+        window.MuscleRecoveryApi.getProgressionSuggestions(),
+        window.MuscleRecoveryApi.getSettings(),
+      ]);
+      const progression = suggestions.find(
+        (item) => String(item.exerciseId) === requestedExerciseId,
+      );
+      if (!progression?.suggestion?.sets?.length) {
+        setStatus(
+          "This progression suggestion is no longer available. You can add the exercise manually.",
+          "error",
+        );
+        return;
+      }
+      picker.value = requestedExerciseId;
+      addExerciseDraft(
+        selected,
+        progression.suggestion.sets,
+        settings.weightUnit,
+      );
+      setStatus("Suggestion loaded. Review or adjust the sets before saving.");
+    } catch (error) {
+      setStatus(error.message || "Unable to load the progression suggestion.", "error");
       console.error(error);
     }
   }
@@ -356,14 +469,7 @@
         muscles,
       });
       exercises = [...exercises, created];
-      picker.innerHTML =
-        '<option value="">Select an exercise</option>' +
-        exercises
-          .map(
-            (exercise) =>
-              `<option value="${exercise.id}">${exercise.name}</option>`,
-          )
-          .join("");
+      populateExercisePicker();
       picker.value = String(created.id);
       addExercise.disabled = false;
       resetCustomExerciseForm();

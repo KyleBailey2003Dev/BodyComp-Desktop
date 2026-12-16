@@ -294,6 +294,64 @@ test("recovery service uses prior exercise performance as a stimulus reference",
   assert.ok(demandWithReference < initialDemand);
 });
 
+test("progression suggestions use only the active profile's logged sessions", (t) => {
+  const context = createTestService();
+  t.after(() => context.close());
+  const { service, database } = context;
+  const profile = service.invoke("auth:register", [
+    {
+      email: "progression@example.test",
+      displayName: "Progression Profile",
+      password: "progression-password-1",
+    },
+  ]);
+  const exercise = database
+    .prepare("SELECT id FROM exercises WHERE profile_id = ? AND name = ?")
+    .get(profile.id, "Barbell bench press");
+  const now = Date.now();
+
+  for (const daysAgo of [14, 7, 1]) {
+    const startedAt = new Date(now - daysAgo * 86_400_000).toISOString();
+    service.invoke("workouts:create", [
+      {
+        startedAt,
+        finishedAt: startedAt,
+        exercises: [
+          {
+            exerciseId: exercise.id,
+            sets: [{ weightKg: 60, reps: 8, rir: 2 }],
+          },
+        ],
+      },
+    ]);
+  }
+  const futureAt = new Date(now + 86_400_000).toISOString();
+  service.invoke("workouts:create", [
+    {
+      startedAt: futureAt,
+      finishedAt: futureAt,
+      exercises: [
+        {
+          exerciseId: exercise.id,
+          sets: [{ weightKg: 200, reps: 20, rir: 5 }],
+        },
+      ],
+    },
+  ]);
+
+  const suggestions = service.invoke("progression:list", []);
+  const bench = suggestions.find((item) => item.exerciseId === exercise.id);
+  const untouchedExercise = suggestions.find(
+    (item) => item.name === "Push-up",
+  );
+  assert.equal(bench.sessionCount, 3);
+  assert.equal(bench.trend, "steady");
+  assert.equal(bench.suggestion.type, "increase_weight");
+  assert.equal(bench.suggestion.sets[0].weightKg, 61.5);
+  assert.equal(untouchedExercise.sessionCount, 0);
+  assert.equal(untouchedExercise.suggestion, null);
+});
+
 test("timestamp-only workout updates preserve sets and move their recovery instant", (t) => {
   const context = createTestService();
   t.after(() => context.close());

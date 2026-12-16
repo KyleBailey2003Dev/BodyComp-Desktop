@@ -10,6 +10,7 @@ const {
   estimateRecoveryDuration,
   estimateTransitionHours,
 } = require("./recovery");
+const { buildProgressionSuggestions } = require("./progression");
 
 const passwordBytes = 64;
 const starterExercises = [
@@ -779,6 +780,31 @@ function createService({ database, dialog, databasePath }) {
     },
     "recovery:get()": () => {
       return readMuscleRecovery(db, requireProfile());
+    },
+    "progression:list()": () => {
+      const profileId = requireProfile();
+      const exercises = db
+        .prepare(
+          `SELECT id AS exerciseId, name, is_custom AS isCustom
+           FROM exercises
+           WHERE profile_id = ? AND is_active = 1
+           ORDER BY name COLLATE NOCASE`,
+        )
+        .all(profileId);
+      const rows = db
+        .prepare(
+          `SELECT e.id AS exerciseId, w.id AS workoutId,
+                  w.started_at AS startedAt, ws.position AS setPosition,
+                  ws.weight_kg AS weightKg, ws.reps, ws.rir
+           FROM exercises e
+           JOIN workout_exercises we ON we.exercise_id = e.id
+           JOIN workouts w ON w.id = we.workout_id AND w.profile_id = e.profile_id
+           JOIN workout_sets ws ON ws.workout_exercise_id = we.id
+           WHERE e.profile_id = ? AND e.is_active = 1 AND w.started_at <= ?
+           ORDER BY w.started_at, w.id, we.position, ws.position`,
+        )
+        .all(profileId, new Date().toISOString());
+      return buildProgressionSuggestions(exercises, rows);
     },
     "bodyweight:list()": () => {
       const profileId = requireProfile();

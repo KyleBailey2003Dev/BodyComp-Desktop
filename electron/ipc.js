@@ -8,6 +8,7 @@ const allowedMethods = new Set([
   "profile:update",
   "profile:update-avatar",
   "recovery:get",
+  "progression:list",
   "bodyweight:list",
   "bodyweight:create",
   "bodyweight:update",
