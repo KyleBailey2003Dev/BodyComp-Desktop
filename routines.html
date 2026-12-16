@@ -31,6 +31,10 @@
             <button id="addDay" class="text-button" type="button">+ Day</button>
           </div>
           <div id="routineDays" class="routine-days-list" aria-live="polite"></div>
+          <p id="routineStatus" class="form-status" role="status" aria-live="polite"></p>
+          <button id="submitDayWorkouts" class="button" type="button" disabled>
+            Submit Workouts for Day 1
+          </button>
         </aside>
 
         <section class="routine-customizations panel" aria-label="Customizations">
@@ -73,8 +77,7 @@
             </div>
             <div id="routineGraph" class="routine-graph" aria-label="Workout progress chart">
               <div class="routine-chart-empty">
-                <span id="chartExerciseCount">0 exercises</span>
-                <span id="chartSetCount">0 sets</span>
+                Select an exercise to see its weight history.
               </div>
             </div>
           </section>
@@ -84,8 +87,9 @@
               <span id="summaryExerciseCount">0 exercises</span>
               <span id="summarySetCount">0 total sets</span>
             </div>
-            <p id="routineStatus" class="form-status" role="status"></p>
-            <button id="saveRoutine" class="button" type="button">Submit routine</button>
+            <p class="auth-copy">
+              Routine edits are saved automatically on this device. Choose a day and an exercise to review its progress.
+            </p>
           </section>
         </aside>
       </section>

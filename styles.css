@@ -552,10 +552,31 @@ h2 {
 .routine-exercise-card {
   display: grid;
   gap: 10px;
+  min-width: 0;
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface-2);
+}
+
+.routine-exercise-card.selected {
+  border-color: var(--accent);
+}
+
+.routine-exercise-select {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+.routine-exercise-name {
+  font-size: 1rem;
+  font-weight: 850;
 }
 
 .routine-exercise-header h3 {
@@ -566,20 +587,25 @@ h2 {
 .routine-set-head,
 .routine-set-row {
   display: grid;
-  grid-template-columns: 44px repeat(3, minmax(90px, 1fr));
-  gap: 8px;
+  grid-template-columns: 36px repeat(4, minmax(0, 1fr));
+  gap: 6px;
   align-items: end;
 }
 
 .routine-set-head {
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 800;
+}
+
+.routine-set-head span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .routine-set-list {
   display: grid;
-  gap: 8px;
+  gap: 7px;
 }
 
 .routine-set-row {
@@ -588,18 +614,17 @@ h2 {
 
 .routine-set-row label {
   display: grid;
+  min-width: 0;
   gap: 4px;
   color: var(--muted);
   font-size: 0.72rem;
   font-weight: 750;
 }
 
-.routine-set-row label span {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
+.routine-set-row input {
+  min-width: 0;
+  padding: 8px 6px;
+  font-size: 0.85rem;
 }
 
 .routine-set-number {
@@ -627,6 +652,24 @@ h2 {
   gap: 8px;
 }
 
+.routine-set-actions {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.routine-set-actions .text-button {
+  min-width: 0;
+  padding: 4px 0;
+  font-size: 0.82rem;
+  white-space: normal;
+}
+
+.routine-set-actions .text-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 .routines-insights {
   display: grid;
   grid-template-rows: minmax(280px, 1fr) minmax(180px, 0.55fr);
@@ -639,16 +682,54 @@ h2 {
 }
 
 .routine-graph {
-  min-height: 220px;
+  min-height: 240px;
+  min-width: 0;
   display: grid;
   place-items: center;
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background:
-    linear-gradient(var(--line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--line) 1px, transparent 1px),
-    var(--surface-2);
-  background-size: 36px 36px;
+  background: var(--surface-2);
+}
+
+.routine-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 320px;
+  overflow: visible;
+}
+
+.routine-chart-gridline {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+
+.routine-chart-tick,
+.routine-chart-date,
+.routine-chart-axis-title {
+  fill: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.routine-chart-axis-title {
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.routine-chart-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.routine-chart-point {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 3;
 }
 
 .routine-chart-empty {
@@ -660,8 +741,8 @@ h2 {
 }
 
 .routine-submit-panel {
-  grid-template-rows: auto 1fr auto;
-  align-items: end;
+  align-content: start;
+  min-height: 180px;
 }
 
 .routine-summary {
@@ -673,8 +754,9 @@ h2 {
   font-weight: 800;
 }
 
-.routine-submit-panel .button {
+.routines-days > #submitDayWorkouts {
   width: 100%;
+  margin-top: auto;
 }
 
 .workout-form,
@@ -1396,7 +1478,7 @@ textarea {
   }
 
   .routine-set-row {
-    grid-template-columns: 44px repeat(3, minmax(80px, 1fr));
+    grid-template-columns: 36px repeat(4, minmax(0, 1fr));
   }
 
   .routines-insights {
