@@ -148,11 +148,16 @@ test("migrations are idempotent when reopening the user database", (t) => {
   const first = openDatabase(databasePath);
   first.close();
   const reopened = openDatabase(databasePath);
-  assert.equal(reopened.pragma("user_version", { simple: true }), 3);
+  assert.equal(reopened.pragma("user_version", { simple: true }), 4);
   assert.ok(
     reopened
       .pragma("table_info(exercise_muscles)")
       .some((column) => column.name === "load_factor"),
+  );
+  assert.ok(
+    reopened
+      .pragma("table_info(profile_settings)")
+      .some((column) => column.name === "theme_json"),
   );
   assert.equal(
     reopened.prepare("SELECT count(*) AS count FROM muscle_groups").get().count,
@@ -294,6 +299,48 @@ test("recovery service uses prior exercise performance as a stimulus reference",
   assert.ok(demandWithReference < initialDemand);
 });
 
+test("settings store a per-profile theme alongside the weight unit", (t) => {
+  const context = createTestService();
+  t.after(() => context.close());
+  const { service } = context;
+  service.invoke("auth:register", [
+    {
+      email: "theme@example.test",
+      displayName: "Theme Profile",
+      password: "theme-password-1",
+    },
+  ]);
+
+  assert.deepEqual(service.invoke("settings:get", []), {
+    weightUnit: "lb",
+    theme: null,
+  });
+
+  const theme = { preset: "dark", custom: { "--accent": "#ff8800" } };
+  const updated = service.invoke("settings:update", [{ theme }]);
+  assert.deepEqual(updated, { weightUnit: "lb", theme });
+  assert.deepEqual(service.invoke("settings:get", []), {
+    weightUnit: "lb",
+    theme,
+  });
+
+  // Weight-unit updates must not clobber the stored theme.
+  service.invoke("settings:update", [{ weightUnit: "kg" }]);
+  assert.deepEqual(service.invoke("settings:get", []), {
+    weightUnit: "kg",
+    theme,
+  });
+
+  // Clearing the theme is allowed.
+  service.invoke("settings:update", [{ theme: null }]);
+  assert.equal(service.invoke("settings:get", []).theme, null);
+
+  assert.throws(
+    () => service.invoke("settings:update", [{}]),
+    /Settings payload was empty/,
+  );
+});
+
 test("progression suggestions use only the active profile's logged sessions", (t) => {
   const context = createTestService();
   t.after(() => context.close());
@@ -393,7 +440,7 @@ test("new app database path leaves the legacy database untouched", (t) => {
   const currentPath = getDatabasePath(directory);
   assert.equal(path.basename(currentPath), "bodycomp-v2.sqlite");
   const current = openDatabase(currentPath);
-  assert.equal(current.pragma("user_version", { simple: true }), 3);
+  assert.equal(current.pragma("user_version", { simple: true }), 4);
   current.close();
 
   const preservedLegacy = openRawDatabase(legacyPath, { readonly: true });
@@ -543,7 +590,7 @@ test("restore upgrades encrypted schema-v2 backups before replacing data", async
   service.invoke("auth:login", [
     { email: "v2-restore@example.test", password: "v2-restore-password" },
   ]);
-  assert.equal(database.pragma("user_version", { simple: true }), 3);
+  assert.equal(database.pragma("user_version", { simple: true }), 4);
   assert.equal(
     database
       .prepare("SELECT min(load_factor) AS factor FROM exercise_muscles")

@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Settings - Body Forge</title>
     <link rel="stylesheet" href="styles.css" />
+    <script src="theme.js"></script>
   </head>
   <body>
     <main class="app-shell">
@@ -41,6 +42,56 @@
             <span>Correct the muscle groups for your custom exercises.</span>
           </a>
         </nav>
+        <section
+          class="welcome-section theme-settings"
+          aria-labelledby="themeHeading"
+        >
+          <h2 id="themeHeading">Appearance</h2>
+          <p>
+            Choose a theme for this profile. Your selection is saved with your
+            profile and included in encrypted backups.
+          </p>
+          <label for="themePreset">Theme</label>
+          <select id="themePreset"></select>
+          <div class="theme-custom" id="themeCustom" hidden>
+            <p>
+              Fine-tune the selected theme with custom colors. Empty pickers
+              keep the theme's default color.
+            </p>
+            <div class="theme-color-grid">
+              <label for="themeAccent"
+                >Accent
+                <input id="themeAccent" type="color" /></label>
+              <label for="themeBackground"
+                >Background
+                <input id="themeBackground" type="color" /></label>
+              <label for="themeSurface"
+                >Surface
+                <input id="themeSurface" type="color" /></label>
+              <label for="themeText"
+                >Text
+                <input id="themeText" type="color" /></label>
+              <label for="themeMuscle"
+                >Muscle highlight
+                <input id="themeMuscle" type="color" /></label>
+            </div>
+            <div class="button-row">
+              <button
+                class="button button-secondary"
+                id="themeResetColors"
+                type="button"
+              >
+                Reset custom colors
+              </button>
+            </div>
+          </div>
+          <p
+            id="themeStatus"
+            class="form-status"
+            role="status"
+            aria-live="polite"
+          ></p>
+        </section>
         <section
           class="welcome-section backup-settings"
           aria-labelledby="backupHeading"

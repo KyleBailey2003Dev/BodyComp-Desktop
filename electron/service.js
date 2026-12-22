@@ -138,6 +138,25 @@ function requireObject(value, label) {
   return value;
 }
 
+function readProfileSettings(db, profileId) {
+  const row = db
+    .prepare(
+      `SELECT weight_unit AS weightUnit, theme_json AS themeJson
+       FROM profile_settings WHERE profile_id = ?`,
+    )
+    .get(profileId);
+  if (!row) return row;
+  let theme = null;
+  if (row.themeJson) {
+    try {
+      theme = JSON.parse(row.themeJson);
+    } catch {
+      theme = null;
+    }
+  }
+  return { weightUnit: row.weightUnit, theme };
+}
+
 function requireText(value, label, maximum = 200) {
   if (
     typeof value !== "string" ||
@@ -1078,21 +1097,30 @@ function createService({ database, dialog, databasePath, safeStorage }) {
     },
     "settings:get()": () => {
       const profileId = requireProfile();
-      return db
-        .prepare(
-          "SELECT weight_unit AS weightUnit FROM profile_settings WHERE profile_id = ?",
-        )
-        .get(profileId);
+      return readProfileSettings(db, profileId);
     },
     "settings:update(payload)": (payload) => {
       requireObject(payload, "Settings");
-      if (payload.weightUnit !== "lb" && payload.weightUnit !== "kg")
-        fail("Weight unit must be lb or kg.");
+      const updates = [];
+      const values = [];
+      if (payload.weightUnit !== undefined) {
+        if (payload.weightUnit !== "lb" && payload.weightUnit !== "kg")
+          fail("Weight unit must be lb or kg.");
+        updates.push("weight_unit = ?");
+        values.push(payload.weightUnit);
+      }
+      if (payload.theme !== undefined) {
+        updates.push("theme_json = ?");
+        values.push(
+          payload.theme === null ? null : JSON.stringify(payload.theme),
+        );
+      }
+      if (!updates.length) fail("Settings payload was empty.");
       const profileId = requireProfile();
       db.prepare(
-        "UPDATE profile_settings SET weight_unit = ? WHERE profile_id = ?",
-      ).run(payload.weightUnit, profileId);
-      return { weightUnit: payload.weightUnit };
+        `UPDATE profile_settings SET ${updates.join(", ")} WHERE profile_id = ?`,
+      ).run(...values, profileId);
+      return readProfileSettings(db, profileId);
     },
     "backup:export(payload)": (payload) => {
       requireProfile();

@@ -6,7 +6,7 @@ const { migrateDatabase, openRawDatabase } = require("./database");
 
 const backupFormat = "bodycomp-backup";
 const backupVersion = 1;
-const databaseVersion = 3;
+const databaseVersion = 4;
 const maximumBackupBytes = 512 * 1024 * 1024;
 const tableNames = [
   "profiles",
@@ -207,8 +207,20 @@ function copyDatabaseContents(database, sourcePath) {
         "bodyweight_measurements",
         "profile_settings",
       ]) {
+        const sourceColumns = database
+          .prepare(`PRAGMA restore_source.table_info(${table})`)
+          .all()
+          .map((column) => column.name);
+        const targetColumns = database
+          .prepare(`PRAGMA table_info(${table})`)
+          .all()
+          .map((column) => column.name);
+        const columns = sourceColumns.filter((name) =>
+          targetColumns.includes(name),
+        );
         database.exec(
-          `INSERT INTO main.${table} SELECT * FROM restore_source.${table}`,
+          `INSERT INTO main.${table} (${columns.join(", ")}) ` +
+            `SELECT ${columns.join(", ")} FROM restore_source.${table}`,
         );
       }
     })();

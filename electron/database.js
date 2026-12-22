@@ -82,7 +82,19 @@ function migrateDatabase(database) {
     if (version <= database.pragma("user_version", { simple: true })) continue;
     const migration = fs.readFileSync(path.join(migrationsPath, file), "utf8");
     database.transaction(() => {
-      database.exec(migration);
+      // A restored backup may already contain objects a migration creates
+      // (e.g. a column added by a newer build), so skip statements that the
+      // current schema already satisfies.
+      for (const statement of migration
+        .split(";")
+        .map((part) => part.trim())
+        .filter(Boolean)) {
+        try {
+          database.exec(statement);
+        } catch (error) {
+          if (!/duplicate (column|table) name/i.test(error.message)) throw error;
+        }
+      }
       database.pragma(`user_version = ${version}`);
     })();
   }

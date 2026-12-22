@@ -1,0 +1,1 @@
+ALTER TABLE profile_settings ADD COLUMN theme_json TEXT;

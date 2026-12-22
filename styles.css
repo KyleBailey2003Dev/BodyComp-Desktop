@@ -1115,6 +1115,30 @@ textarea {
   resize: vertical;
 }
 
+.theme-custom {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.theme-color-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.theme-color-grid label {
+  display: grid;
+  gap: 6px;
+}
+
+.theme-color-grid input[type="color"] {
+  width: 100%;
+  min-height: 38px;
+  padding: 3px;
+  cursor: pointer;
+}
+
 .exercise-picker select {
   min-width: 260px;
 }
