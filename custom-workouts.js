@@ -44,20 +44,32 @@
 
     const loadFactorLabel = document.createElement("label");
     loadFactorLabel.textContent = "Load factor";
+    const loadFactorControl = document.createElement("div");
+    loadFactorControl.className = "load-factor-control";
     const loadFactorInput = document.createElement("input");
-    loadFactorInput.type = "number";
-    loadFactorInput.min = "0.1";
-    loadFactorInput.max = "2";
-    loadFactorInput.step = "0.1";
-    loadFactorInput.value = String(assignment.loadFactor ?? 1);
+    loadFactorInput.type = "range";
+    loadFactorInput.min = "10";
+    loadFactorInput.max = "200";
+    loadFactorInput.step = "10";
+    loadFactorInput.value = String(
+      Math.round((assignment.loadFactor ?? 1) * 100),
+    );
     loadFactorInput.setAttribute(
       "aria-label",
-      "Muscle load factor from 0.1 to 2.0",
+      "Muscle load factor from 10% to 200%",
     );
+    const loadFactorValue = document.createElement("output");
+    loadFactorValue.className = "load-factor-value";
+    const renderLoadFactorValue = () => {
+      loadFactorValue.textContent = `${loadFactorInput.value}%`;
+    };
     loadFactorInput.addEventListener("input", () => {
-      assignment.loadFactor = Number(loadFactorInput.value);
+      assignment.loadFactor = Number(loadFactorInput.value) / 100;
+      renderLoadFactorValue();
     });
-    loadFactorLabel.append(loadFactorInput);
+    renderLoadFactorValue();
+    loadFactorControl.append(loadFactorInput, loadFactorValue);
+    loadFactorLabel.append(loadFactorControl);
 
     const removeButton = document.createElement("button");
     removeButton.className = "remove-muscle-button";
@@ -186,7 +198,7 @@
         )
       ) {
         exerciseStatus.textContent =
-          "Enter a load factor from 0.1 to 2.0 for every muscle.";
+          "Set every muscle's load between 10% and 200%.";
         exerciseStatus.className = "form-status error";
         return;
       }

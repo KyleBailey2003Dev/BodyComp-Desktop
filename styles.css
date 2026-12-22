@@ -1061,6 +1061,31 @@ h2 {
   margin-left: auto;
 }
 
+.load-factor-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.load-factor-control input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: var(--accent);
+}
+
+.load-factor-value {
+  min-width: 4.5ch;
+  text-align: right;
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
 .remove-muscle-button {
   min-height: 42px;
   padding: 9px 12px;
