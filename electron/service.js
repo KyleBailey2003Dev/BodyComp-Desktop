@@ -785,6 +785,11 @@ function createService({ database, dialog, databasePath, safeStorage }) {
     },
     "progression:list()": () => {
       const profileId = requireProfile();
+      const settings = db
+        .prepare(
+          "SELECT weight_unit AS weightUnit FROM profile_settings WHERE profile_id = ?",
+        )
+        .get(profileId);
       const exercises = db
         .prepare(
           `SELECT id AS exerciseId, name, is_custom AS isCustom
@@ -806,7 +811,11 @@ function createService({ database, dialog, databasePath, safeStorage }) {
            ORDER BY w.started_at, w.id, we.position, ws.position`,
         )
         .all(profileId, new Date().toISOString());
-      return buildProgressionSuggestions(exercises, rows);
+      return buildProgressionSuggestions(
+        exercises,
+        rows,
+        settings?.weightUnit || "kg",
+      );
     },
     "bodyweight:list()": () => {
       const profileId = requireProfile();

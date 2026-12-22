@@ -3,6 +3,9 @@ const TREND_THRESHOLD = 0.02;
 const MIN_RIR_FOR_LOAD_INCREASE = 2;
 const LOAD_INCREASE_FRACTION = 0.025;
 const LOAD_INCREMENT_KG = 0.5;
+const LB_TO_KG = 0.45359237;
+const KG_TO_LB = 1 / LB_TO_KG;
+const LOAD_INCREMENT_LB = 2.5;
 
 function validRir(value) {
   if (value === null || value === undefined || value === "") return null;
@@ -133,7 +136,22 @@ function publicSets(sets) {
   return sets.map(({ weightKg, reps, rir }) => ({ weightKg, reps, rir }));
 }
 
-function roundedLoadIncrease(weightKg) {
+function roundedLoadIncrease(weightKg, weightUnit) {
+  if (weightUnit === "lb") {
+    const weightLb = Math.round(weightKg * KG_TO_LB * 100) / 100;
+    // Snap up to the next multiple of 2.5 lb so suggestions match real
+    // dumbbell/plate increments. The epsilon absorbs floating-point error
+    // from kg round-trips (e.g. 50 lb stored as 22.68 kg).
+    const nextLb =
+      (Math.floor((weightLb + 1e-6) / LOAD_INCREMENT_LB) + 1) *
+      LOAD_INCREMENT_LB;
+    // Keep extra kg precision so converting back to lb still lands on the
+    // exact increment (2 decimals would drift, e.g. 47.5 lb -> 21.55 kg
+    // -> 47.51 lb).
+    const nextWeight = Math.round(nextLb * LB_TO_KG * 10000) / 10000;
+    return nextWeight <= 10000 ? nextWeight : null;
+  }
+
   const rawIncrease = weightKg * LOAD_INCREASE_FRACTION;
   const increments = Math.max(
     1,
@@ -144,7 +162,7 @@ function roundedLoadIncrease(weightKg) {
   return nextWeight <= 10000 ? nextWeight : null;
 }
 
-function makeSuggestion(sessions, trend) {
+function makeSuggestion(sessions, trend, weightUnit) {
   const latest = sessions[sessions.length - 1];
   if (trend === "declining") {
     const bestRecent = sessions.reduce((best, session) =>
@@ -174,7 +192,7 @@ function makeSuggestion(sessions, trend) {
     latestBest.reps >= previousBest.reps;
 
   if (manageableEffort && repeatedLoad) {
-    const nextWeight = roundedLoadIncrease(latestBest.weightKg);
+    const nextWeight = roundedLoadIncrease(latestBest.weightKg, weightUnit);
     if (nextWeight !== null) {
       const sets = cloneSessionSets(latest);
       const target = sets.find((set) => set.position === latestBest.position);
@@ -219,7 +237,7 @@ function makeSuggestion(sessions, trend) {
   };
 }
 
-function buildProgressionSuggestions(exercises, rows) {
+function buildProgressionSuggestions(exercises, rows, weightUnit = "kg") {
   const rowsByExercise = new Map();
   for (const row of rows) {
     const key = String(row.exerciseId);
@@ -257,7 +275,7 @@ function buildProgressionSuggestions(exercises, rows) {
       suggestion:
         trend === "insufficient"
           ? null
-          : makeSuggestion(recentSessions, trend),
+          : makeSuggestion(recentSessions, trend, weightUnit),
     };
   });
 }

@@ -305,6 +305,7 @@ test("progression suggestions use only the active profile's logged sessions", (t
       password: "progression-password-1",
     },
   ]);
+  service.invoke("settings:update", [{ weightUnit: "kg" }]);
   const exercise = database
     .prepare("SELECT id FROM exercises WHERE profile_id = ? AND name = ?")
     .get(profile.id, "Barbell bench press");

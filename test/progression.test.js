@@ -16,8 +16,19 @@ function rowsFor(sessions) {
   );
 }
 
-function suggestionFor(sessions) {
-  return buildProgressionSuggestions([exercise], rowsFor(sessions))[0];
+const LB_TO_KG = 0.45359237;
+const KG_TO_LB = 2.2046226218;
+
+function suggestionFor(sessions, weightUnit) {
+  return buildProgressionSuggestions(
+    [exercise],
+    rowsFor(sessions),
+    weightUnit,
+  )[0];
+}
+
+function toDisplayLb(weightKg) {
+  return Math.round(weightKg * KG_TO_LB * 100) / 100;
 }
 
 test("progression requires three valid sessions for a trend", () => {
@@ -133,4 +144,82 @@ test("declining performance suggests repeating a recent strongest session", () =
   assert.equal(result.trend, "declining");
   assert.equal(result.suggestion.type, "repeat");
   assert.equal(result.suggestion.sets[0].reps, 10);
+});
+
+test("lb profiles snap the load increase to the next 2.5 lb increment", () => {
+  const weightKg = 45 * LB_TO_KG;
+  const result = suggestionFor(
+    [
+      { sets: [{ weightKg, reps: 8, rir: 2 }] },
+      { sets: [{ weightKg, reps: 8, rir: 2 }] },
+      { sets: [{ weightKg, reps: 8, rir: 2 }] },
+    ],
+    "lb",
+  );
+
+  assert.equal(result.suggestion.type, "increase_weight");
+  assert.equal(result.suggestion.sets[0].reps, 8);
+  assert.equal(toDisplayLb(result.suggestion.targetWeightKg), 47.5);
+  assert.equal(toDisplayLb(result.suggestion.sets[0].weightKg), 47.5);
+});
+
+test("lb load increases stay steady and land on 2.5 lb multiples", () => {
+  const weightKg = 47.5 * LB_TO_KG;
+  const result = suggestionFor(
+    [
+      { sets: [{ weightKg, reps: 8, rir: 3 }] },
+      { sets: [{ weightKg, reps: 9, rir: 3 }] },
+      { sets: [{ weightKg, reps: 9, rir: 3 }] },
+    ],
+    "lb",
+  );
+
+  assert.equal(result.suggestion.type, "increase_weight");
+  assert.equal(toDisplayLb(result.suggestion.targetWeightKg), 50);
+});
+
+test("lb loads that are not 2.5 lb multiples still snap upward", () => {
+  const weightKg = 46 * LB_TO_KG;
+  const result = suggestionFor(
+    [
+      { sets: [{ weightKg, reps: 8, rir: 2 }] },
+      { sets: [{ weightKg, reps: 8, rir: 2 }] },
+      { sets: [{ weightKg, reps: 8, rir: 2 }] },
+    ],
+    "lb",
+  );
+
+  assert.equal(result.suggestion.type, "increase_weight");
+  assert.equal(toDisplayLb(result.suggestion.targetWeightKg), 47.5);
+});
+
+test("lb profiles never bump weight when reps were close to failure", () => {
+  const weightKg = 45 * LB_TO_KG;
+  const result = suggestionFor(
+    [
+      { sets: [{ weightKg, reps: 8, rir: 1 }] },
+      { sets: [{ weightKg, reps: 8, rir: 1 }] },
+      { sets: [{ weightKg, reps: 8, rir: 1 }] },
+    ],
+    "lb",
+  );
+
+  assert.equal(result.suggestion.type, "repeat");
+  assert.equal(result.suggestion.sets[0].weightKg, weightKg);
+});
+
+test("lb profiles with missing RIR suggest reps at the same load", () => {
+  const weightKg = 45 * LB_TO_KG;
+  const result = suggestionFor(
+    [
+      { sets: [{ weightKg, reps: 8, rir: null }] },
+      { sets: [{ weightKg, reps: 8, rir: null }] },
+      { sets: [{ weightKg, reps: 8, rir: null }] },
+    ],
+    "lb",
+  );
+
+  assert.equal(result.suggestion.type, "add_rep");
+  assert.equal(result.suggestion.sets[0].weightKg, weightKg);
+  assert.equal(result.suggestion.sets[0].reps, 9);
 });
