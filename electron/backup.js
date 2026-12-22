@@ -325,5 +325,8 @@ module.exports = {
   createBackupService,
   decodeBackup,
   encodeBackup,
+  requirePassphrase,
+  temporaryPath,
   validateDatabase,
+  writeSnapshot,
 };
