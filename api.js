@@ -64,6 +64,10 @@
     updateSettings: (settings) => invoke("settings:update", settings),
     exportBackup: (payload) => invoke("backup:export", payload),
     restoreBackup: (payload) => invoke("backup:restore", payload),
+    getSyncStatus: () => invoke("sync:status"),
+    enableSync: (payload) => invoke("sync:enable", payload),
+    disableSync: () => invoke("sync:disable"),
+    syncNow: (payload) => invoke("sync:sync-now", payload),
     getCurrentUser: async () => {
       currentUser = await invoke("profiles:current");
       return currentUser;

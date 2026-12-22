@@ -30,6 +30,10 @@ const allowedMethods = new Set([
   "settings:update",
   "backup:export",
   "backup:restore",
+  "sync:status",
+  "sync:enable",
+  "sync:disable",
+  "sync:sync-now",
 ]);
 
 contextBridge.exposeInMainWorld("bodyCompDesktop", {

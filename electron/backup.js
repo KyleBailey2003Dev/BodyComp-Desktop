@@ -322,10 +322,12 @@ function createBackupService({ database, dialog, databasePath }) {
 }
 
 module.exports = {
+  copyDatabaseContents,
   createBackupService,
   decodeBackup,
   encodeBackup,
   requirePassphrase,
+  removeDatabaseFiles,
   temporaryPath,
   validateDatabase,
   writeSnapshot,

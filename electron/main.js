@@ -1,6 +1,6 @@
 const path = require("node:path");
 const { pathToFileURL, fileURLToPath } = require("node:url");
-const { app, BrowserWindow, dialog, ipcMain } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, safeStorage } = require("electron");
 const { registerIpcHandlers } = require("./ipc");
 const { createService } = require("./service");
 const { createProfileManager } = require("./profiles");
@@ -58,6 +58,7 @@ app.whenReady().then(async () => {
     userDataPath: app.getPath("userData"),
     dialog,
     createService,
+    safeStorage,
   });
   await createWindow();
   app.on("activate", () => {

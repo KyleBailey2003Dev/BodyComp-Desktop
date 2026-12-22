@@ -28,6 +28,10 @@ const allowedMethods = new Set([
   "settings:update",
   "backup:export",
   "backup:restore",
+  "sync:status",
+  "sync:enable",
+  "sync:disable",
+  "sync:sync-now",
 ]);
 
 const profileMethods = new Set(["profiles:list", "profiles:create", "profiles:select", "profiles:rename", "profiles:delete", "profiles:current"]);

@@ -1,5 +1,6 @@
 const crypto = require("node:crypto");
 const { createBackupService } = require("./backup");
+const { createSyncService } = require("./sync");
 const {
   MAX_RECOVERY_HOURS,
   calculateMuscleRecovery,
@@ -330,9 +331,10 @@ function readMuscleRecovery(database, profileId, nowMilliseconds = Date.now()) {
   });
 }
 
-function createService({ database, dialog, databasePath }) {
+function createService({ database, dialog, databasePath, safeStorage }) {
   let db = database;
   const backup = createBackupService({ database, dialog, databasePath });
+  const sync = createSyncService({ database, safeStorage });
 
   function activeProfileId() {
     return db
@@ -1091,10 +1093,28 @@ function createService({ database, dialog, databasePath }) {
       requireProfile();
       return backup.restoreBackup(payload);
     },
+    "sync:status()": () => {
+      requireProfile();
+      return sync.getStatus();
+    },
+    "sync:enable(payload)": (payload) => {
+      requireProfile();
+      return sync.enable(payload);
+    },
+    "sync:disable()": () => {
+      requireProfile();
+      return sync.disable();
+    },
+    "sync:sync-now(payload)": (payload) => {
+      requireProfile();
+      return sync.syncNow(payload);
+    },
   };
 
   for (const profile of db.prepare("SELECT id FROM profiles").all())
     seedStarterExercises(profile.id);
+
+  sync.start();
 
   return {
     invoke(method, args) {
@@ -1105,6 +1125,7 @@ function createService({ database, dialog, databasePath }) {
       return matching[1](...args);
     },
     close() {
+      sync.stop();
       db?.close();
       db = null;
     },

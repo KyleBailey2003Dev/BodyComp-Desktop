@@ -52,9 +52,9 @@
             recovered.
           </p>
           <p>
-            The live database stays on this device. You can choose a synced
-            folder for backup files, but Body Forge does not sync data
-            automatically.
+            The live database stays on this device. Manual backups are saved
+            wherever you choose; separate OneDrive sync (below) uploads
+            encrypted snapshots only when you enable it.
           </p>
           <label for="backupPassphrase">Backup passphrase</label>
           <input
@@ -90,6 +90,57 @@
           </div>
           <p
             id="backupStatus"
+            class="form-status"
+            role="status"
+            aria-live="polite"
+          ></p>
+        </section>
+        <section
+          class="welcome-section sync-settings"
+          aria-labelledby="syncHeading"
+        >
+          <h2 id="syncHeading">OneDrive sync</h2>
+          <p>
+            When enabled, Body Forge uploads an encrypted snapshot of this
+            profile's database to the "Body Forge" folder inside your
+            OneDrive folder every 30 seconds. The file uses the same
+            encrypted format as manual backups, so it can always be restored
+            from Encrypted backup above.
+          </p>
+          <p>
+            Records are never downloaded or restored automatically. If a
+            newer backup already exists in the folder, uploading pauses until
+            you restore it manually or choose to overwrite it.
+          </p>
+          <p id="syncFolder" class="form-status"></p>
+          <label for="syncPassphrase" id="syncPassphraseLabel"
+            >Sync passphrase</label
+          >
+          <input
+            id="syncPassphrase"
+            type="password"
+            minlength="12"
+            maxlength="256"
+            autocomplete="new-password"
+          />
+          <div class="button-row">
+            <button class="button" id="syncToggle" type="button">
+              Enable sync
+            </button>
+            <button
+              class="button button-secondary"
+              id="syncNow"
+              type="button"
+            >
+              Sync now
+            </button>
+          </div>
+          <label for="syncOverwrite">
+            <input id="syncOverwrite" type="checkbox" />
+            Overwrite the remote backup even when it is newer
+          </label>
+          <p
+            id="syncStatus"
             class="form-status"
             role="status"
             aria-live="polite"

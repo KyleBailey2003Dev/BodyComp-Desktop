@@ -36,7 +36,7 @@ function openRegistry(userDataPath) {
   return database;
 }
 
-function createProfileManager({ userDataPath, dialog, createService }) {
+function createProfileManager({ userDataPath, dialog, createService, safeStorage }) {
   const registry = openRegistry(userDataPath);
   let active = null;
 
@@ -59,7 +59,7 @@ function createProfileManager({ userDataPath, dialog, createService }) {
     active?.service.close();
     const databasePath = getProfileDatabasePath(userDataPath, profile.id);
     const database = openDatabase(databasePath);
-    const service = createService({ database, dialog, databasePath });
+    const service = createService({ database, dialog, databasePath, safeStorage });
     active = { ...profile, service };
     registry.prepare("UPDATE registry_state SET active_profile_id = ? WHERE id = 1").run(profile.id);
     return profile;
