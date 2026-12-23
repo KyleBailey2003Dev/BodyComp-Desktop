@@ -12,11 +12,16 @@ const { decodeBackup, encodeBackup } = require("../electron/backup");
 const { createService } = require("../electron/service");
 const { createProfileManager } = require("../electron/profiles");
 
-function createTestService(dialog = {}) {
+function createTestService(dialog = {}, safeStorage = null) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "bodycomp-test-"));
   const databasePath = path.join(directory, "bodycomp.sqlite");
   const database = openDatabase(databasePath);
-  const service = createService({ database, databasePath, dialog });
+  const service = createService({
+    database,
+    databasePath,
+    dialog,
+    safeStorage,
+  });
   return {
     directory,
     database,
@@ -926,4 +931,106 @@ test("backup export and restore preserve routines", async (t) => {
   ]);
   assert.equal(restored.restored, true);
   assert.deepEqual(service.invoke("routines:get", []), routine);
+});
+
+test("cloud folder candidate detection returns an ordered, usable list", () => {
+  const {
+    findCloudFolderPath,
+    isUsableFolder,
+    listCloudFolderCandidates,
+  } = require("../electron/onedrive");
+  const candidates = listCloudFolderCandidates();
+  assert.ok(Array.isArray(candidates));
+  const seen = new Set();
+  for (const candidate of candidates) {
+    assert.ok(
+      ["OneDrive", "Dropbox", "Google Drive", "iCloud"].includes(
+        candidate.provider,
+      ),
+    );
+    assert.equal(typeof candidate.path, "string");
+    assert.equal(typeof candidate.available, "boolean");
+    assert.ok(
+      !seen.has(candidate.path),
+      `duplicate candidate ${candidate.path}`,
+    );
+    seen.add(candidate.path);
+  }
+  // The gate is honored: an "available" candidate is always usable.
+  for (const candidate of candidates.filter((item) => item.available)) {
+    assert.ok(isUsableFolder(candidate.path));
+  }
+  const found = findCloudFolderPath();
+  assert.ok(found === null || isUsableFolder(found));
+});
+
+test("sync status reports detected cloud folder candidates", async (t) => {
+  const context = createTestService();
+  t.after(() => context.close());
+  context.service.invoke("auth:register", [
+    {
+      email: "sync-status@example.test",
+      displayName: "Sync Status",
+      password: "sync-status-1",
+    },
+  ]);
+  const status = await context.service.invoke("sync:status", []);
+  assert.ok(Array.isArray(status.folderCandidates));
+  assert.equal(status.enabled, false);
+});
+
+test("sync:choose-folder returns the picked folder and enable accepts it", async (t) => {
+  const picked = fs.mkdtempSync(path.join(os.tmpdir(), "bodycomp-picked-"));
+  const dialog = {
+    showOpenDialog: async () => ({ canceled: false, filePaths: [picked] }),
+  };
+  const safeStorage = {
+    isEncryptionAvailable: () => true,
+    encryptString: (value) => Buffer.from(`enc:${value}`, "utf8"),
+    decryptString: (blob) => blob.toString("utf8").replace(/^enc:/, ""),
+  };
+  const context = createTestService(dialog, safeStorage);
+  t.after(() => {
+    context.close();
+    fs.rmSync(picked, { recursive: true, force: true });
+  });
+  const { service } = context;
+  service.invoke("auth:register", [
+    {
+      email: "sync-pick@example.test",
+      displayName: "Sync Pick",
+      password: "sync-pick-1",
+    },
+  ]);
+
+  const choice = await service.invoke("sync:choose-folder", []);
+  assert.equal(choice.canceled, false);
+  assert.equal(choice.folderPath, picked);
+
+  const status = await service.invoke("sync:enable", [
+    { passphrase: "picked-folder-pass", folderPath: picked },
+  ]);
+  assert.equal(status.enabled, true);
+  assert.equal(status.folderPath, picked);
+  assert.ok(
+    fs.existsSync(path.join(picked, "Body Forge", "bodyforge-sync.bodycomp")),
+    "sync file should exist inside the picked folder",
+  );
+});
+
+test("sync:choose-folder reports cancellation", async (t) => {
+  const dialog = {
+    showOpenDialog: async () => ({ canceled: true, filePaths: [] }),
+  };
+  const context = createTestService(dialog);
+  t.after(() => context.close());
+  context.service.invoke("auth:register", [
+    {
+      email: "sync-cancel@example.test",
+      displayName: "Sync Cancel",
+      password: "sync-cancel-1",
+    },
+  ]);
+  const choice = await context.service.invoke("sync:choose-folder", []);
+  assert.deepEqual(choice, { canceled: true, folderPath: null });
 });

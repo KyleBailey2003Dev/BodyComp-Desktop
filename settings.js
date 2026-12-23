@@ -70,6 +70,8 @@
 
 (() => {
   const folderLine = document.querySelector("#syncFolder");
+  const candidatesSelect = document.querySelector("#syncFolderCandidates");
+  const chooseFolderButton = document.querySelector("#syncChooseFolder");
   const passphraseLabel = document.querySelector("#syncPassphraseLabel");
   const passphrase = document.querySelector("#syncPassphrase");
   const toggleButton = document.querySelector("#syncToggle");
@@ -77,6 +79,9 @@
   const overwriteBox = document.querySelector("#syncOverwrite");
   const status = document.querySelector("#syncStatus");
   let currentState = null;
+  // Folder the user picked explicitly (dialog or dropdown); passed to
+  // enableSync as folderPath. Cleared once sync is (re-)enabled.
+  let pendingFolder = null;
 
   function setStatus(message, kind = "") {
     status.textContent = message;
@@ -85,15 +90,37 @@
 
   function setBusy(busy) {
     toggleButton.disabled = busy;
+    chooseFolderButton.disabled = busy;
     syncButton.disabled = busy || !currentState?.enabled;
+  }
+
+  function renderCandidates(state) {
+    const candidates = Array.isArray(state?.folderCandidates)
+      ? state.folderCandidates
+      : [];
+    candidatesSelect.replaceChildren();
+    const autoOption = document.createElement("option");
+    autoOption.value = "";
+    autoOption.textContent = "Auto-detect";
+    candidatesSelect.append(autoOption);
+    for (const candidate of candidates) {
+      const option = document.createElement("option");
+      option.value = candidate.path;
+      option.textContent = candidate.available
+        ? `${candidate.provider} — ${candidate.path}`
+        : `${candidate.provider} — ${candidate.path} (not available)`;
+      if (pendingFolder === candidate.path) option.selected = true;
+      candidatesSelect.append(option);
+    }
   }
 
   function render(state) {
     currentState = state;
-    const folder = state.folderPath || state.suggestedFolderPath;
+    const folder = pendingFolder || state.folderPath || state.suggestedFolderPath;
     folderLine.textContent = folder
       ? `Sync folder: ${folder}`
-      : "No OneDrive folder was detected on this device.";
+      : "No cloud folder was detected on this device. Choose a folder to continue.";
+    renderCandidates(state);
     toggleButton.textContent = state.enabled
       ? "Disable sync"
       : "Enable sync";
@@ -133,7 +160,7 @@
       setBusy(true);
       try {
         render(await window.MuscleRecoveryApi.disableSync());
-        setStatus("OneDrive sync is off.");
+        setStatus("Cloud folder sync is off.");
       } catch (error) {
         setStatus(error.message || "Unable to disable sync.", "error");
       } finally {
@@ -148,13 +175,36 @@
       render(
         await window.MuscleRecoveryApi.enableSync({
           passphrase: passphrase.value,
+          folderPath: pendingFolder || undefined,
         }),
       );
-      setStatus("OneDrive sync is on.", "success");
+      pendingFolder = null;
+      setStatus("Cloud folder sync is on.", "success");
     } catch (error) {
       setStatus(error.message || "Unable to enable sync.", "error");
     } finally {
       passphrase.value = "";
+      setBusy(false);
+    }
+  });
+
+  candidatesSelect.addEventListener("change", () => {
+    pendingFolder = candidatesSelect.value || null;
+    render(currentState || {});
+  });
+
+  chooseFolderButton.addEventListener("click", async () => {
+    setBusy(true);
+    try {
+      const result = await window.MuscleRecoveryApi.chooseSyncFolder();
+      if (!result.canceled && result.folderPath) {
+        pendingFolder = result.folderPath;
+        candidatesSelect.value = "";
+        render(currentState || {});
+      }
+    } catch (error) {
+      setStatus(error.message || "Unable to choose a folder.", "error");
+    } finally {
       setBusy(false);
     }
   });

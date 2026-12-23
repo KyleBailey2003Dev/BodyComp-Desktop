@@ -7,7 +7,13 @@ const {
   temporaryPath,
   writeSnapshot,
 } = require("./backup");
-const { findOneDrivePath, isUsableFolder, syncFilePath, syncFolderFor } = require("./onedrive");
+const {
+  findCloudFolderPath,
+  isUsableFolder,
+  listCloudFolderCandidates,
+  syncFilePath,
+  syncFolderFor,
+} = require("./onedrive");
 const { openRawDatabase } = require("./database");
 
 // OneDrive sync policy (documented in README.md and STORE_DEPLOYMENT.md):
@@ -114,7 +120,8 @@ function createSyncService({ database, safeStorage }) {
     return {
       enabled: Boolean(row.enabled),
       folderPath,
-      suggestedFolderPath: findOneDrivePath(),
+      suggestedFolderPath: findCloudFolderPath(),
+      folderCandidates: listCloudFolderCandidates(),
       folderAvailable: folderPath ? isUsableFolder(folderPath) : false,
       lastSyncedAt: row.last_synced_at,
       lastError: row.last_error,
@@ -129,7 +136,7 @@ function createSyncService({ database, safeStorage }) {
 
   async function uploadSnapshot({ folderPath, passphrase, overwrite }) {
     if (!isUsableFolder(folderPath))
-      fail("The OneDrive sync folder is not available.");
+      fail("The cloud sync folder is not available.");
     // Create the sync folder before snapshotting so the temporary snapshot
     // file (written inside it) never fails with ENOENT on the first run.
     fs.mkdirSync(syncFolderFor(folderPath), { recursive: true });
@@ -222,10 +229,11 @@ function createSyncService({ database, safeStorage }) {
       typeof payload.folderPath === "string" && payload.folderPath.trim()
         ? payload.folderPath.trim()
         : null;
-    const folderPath = requested || findOneDrivePath();
-    if (!folderPath) fail("No OneDrive folder was detected on this device.");
+    const folderPath = requested || findCloudFolderPath();
+    if (!folderPath)
+      fail("No cloud folder was detected on this device. Choose one instead.");
     if (!isUsableFolder(folderPath))
-      fail("The OneDrive sync folder is not available.");
+      fail("The cloud sync folder is not available.");
 
     // Trial upload first so a bad passphrase, missing folder, or unreadable
     // remote file never leaves sync_settings in an enabled state.
@@ -266,8 +274,8 @@ function createSyncService({ database, safeStorage }) {
 
   async function syncNow(payload = {}) {
     const row = settings();
-    if (!row.enabled) fail("OneDrive sync is not enabled.");
-    if (!row.folder_path) fail("OneDrive sync has no folder configured.");
+    if (!row.enabled) fail("Cloud folder sync is not enabled.");
+    if (!row.folder_path) fail("Cloud folder sync has no folder configured.");
     return performSync({
       passphrase: storedPassphrase(),
       folderPath: row.folder_path,

@@ -70,6 +70,7 @@
     enableSync: (payload) => invoke("sync:enable", payload),
     disableSync: () => invoke("sync:disable"),
     syncNow: (payload) => invoke("sync:sync-now", payload),
+    chooseSyncFolder: () => invoke("sync:choose-folder"),
     getCurrentUser: async () => {
       currentUser = await invoke("profiles:current");
       return currentUser;

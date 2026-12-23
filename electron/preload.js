@@ -36,6 +36,7 @@ const allowedMethods = new Set([
   "sync:enable",
   "sync:disable",
   "sync:sync-now",
+  "sync:choose-folder",
 ]);
 
 contextBridge.exposeInMainWorld("bodyCompDesktop", {

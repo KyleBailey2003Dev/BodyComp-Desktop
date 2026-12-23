@@ -34,6 +34,7 @@ const allowedMethods = new Set([
   "sync:enable",
   "sync:disable",
   "sync:sync-now",
+  "sync:choose-folder",
 ]);
 
 const profileMethods = new Set(["profiles:list", "profiles:create", "profiles:select", "profiles:rename", "profiles:delete", "profiles:current"]);

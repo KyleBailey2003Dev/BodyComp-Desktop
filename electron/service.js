@@ -667,6 +667,19 @@ function createService({ database, dialog, databasePath, safeStorage }) {
     });
   }
 
+  // Opens a native directory picker so the user can point sync at any
+  // synced folder (OneDrive, Dropbox, Google Drive, iCloud, or a custom
+  // location). Mirrors the dialog usage in backup.js.
+  async function chooseCloudFolder() {
+    const choice = await dialog.showOpenDialog({
+      title: "Choose a cloud sync folder",
+      properties: ["openDirectory"],
+    });
+    if (choice.canceled || !choice.filePaths?.length)
+      return { canceled: true, folderPath: null };
+    return { canceled: false, folderPath: choice.filePaths[0] };
+  }
+
   const methods = {
     "local:bootstrap-profile(profile)": (profile) => {
       requireObject(profile, "Local profile");
@@ -1237,6 +1250,10 @@ function createService({ database, dialog, databasePath, safeStorage }) {
     "sync:sync-now(payload)": (payload) => {
       requireProfile();
       return sync.syncNow(payload);
+    },
+    "sync:choose-folder()": () => {
+      requireProfile();
+      return chooseCloudFolder();
     },
   };
 

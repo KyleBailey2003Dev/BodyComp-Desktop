@@ -42,25 +42,52 @@ function registryPersonalPath() {
   }
 }
 
-function candidates() {
+// Ordered provider-aware detection: OneDrive first (existing behavior), then
+// Dropbox, Google Drive, and iCloud Drive. Duplicates are removed while the
+// provider order is preserved; unusable entries are skipped by the gate.
+function cloudFolderCandidates() {
   const home = os.homedir();
-  const list = [
-    process.env.OneDrive,
-    process.env.OneDriveCommercial,
-    process.env.OneDriveConsumer,
-    registryPersonalPath(),
-    path.join(home, "OneDrive"),
-    path.join(home, "OneDrive - Personal"),
-  ].filter(Boolean);
-  return [...new Set(list)];
+  const entries = [
+    { provider: "OneDrive", path: process.env.OneDrive },
+    { provider: "OneDrive", path: process.env.OneDriveCommercial },
+    { provider: "OneDrive", path: process.env.OneDriveConsumer },
+    { provider: "OneDrive", path: registryPersonalPath() },
+    { provider: "OneDrive", path: path.join(home, "OneDrive") },
+    { provider: "OneDrive", path: path.join(home, "OneDrive - Personal") },
+    { provider: "Dropbox", path: process.env.DROPBOX },
+    { provider: "Dropbox", path: process.env.DropboxPath },
+    { provider: "Dropbox", path: path.join(home, "Dropbox") },
+    { provider: "Google Drive", path: path.join(home, "Google Drive") },
+    { provider: "iCloud", path: path.join(home, "iCloudDrive") },
+  ];
+  const seen = new Set();
+  const list = [];
+  for (const entry of entries) {
+    if (!entry.path || typeof entry.path !== "string") continue;
+    if (seen.has(entry.path)) continue;
+    seen.add(entry.path);
+    list.push(entry);
+  }
+  return list;
 }
 
-function findOneDrivePath() {
-  for (const candidate of candidates()) {
-    if (isUsableFolder(candidate)) return candidate;
+function listCloudFolderCandidates() {
+  return cloudFolderCandidates().map((entry) => ({
+    provider: entry.provider,
+    path: entry.path,
+    available: isUsableFolder(entry.path),
+  }));
+}
+
+function findCloudFolderPath() {
+  for (const entry of cloudFolderCandidates()) {
+    if (isUsableFolder(entry.path)) return entry.path;
   }
   return null;
 }
+
+// Backwards-compatible alias — the module previously only knew OneDrive.
+const findOneDrivePath = findCloudFolderPath;
 
 function syncFolderFor(folderPath) {
   return path.join(folderPath, SYNC_FOLDER_NAME);
@@ -73,8 +100,10 @@ function syncFilePath(folderPath) {
 module.exports = {
   SYNC_FILE_NAME,
   SYNC_FOLDER_NAME,
+  findCloudFolderPath,
   findOneDrivePath,
   isUsableFolder,
+  listCloudFolderCandidates,
   syncFilePath,
   syncFolderFor,
 };
