@@ -24,6 +24,10 @@
     "@electron-forge/maker-zip": "^8.1.2",
     "electron": "^44.6.0"
   },
+  "overrides": {
+    "plist": "^5.0.1",
+    "node-gyp": "^13.2.0"
+  },
   "allowScripts": {
     "electron@44.6.0": true
   },

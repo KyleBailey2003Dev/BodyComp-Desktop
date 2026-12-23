@@ -102,9 +102,17 @@
   }
 
   function escapeText(value) {
-    const element = document.createElement("span");
-    element.textContent = value;
-    return element.innerHTML;
+    return String(value).replace(
+      /[&<>"']/g,
+      (char) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        })[char],
+    );
   }
 
   function toLocalDateTimeValue(value) {
