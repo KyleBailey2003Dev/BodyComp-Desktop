@@ -19,9 +19,9 @@
     "make:direct:arm64": "electron-forge make --platform=win32 --arch=arm64 --targets=@electron-forge/maker-zip"
   },
   "devDependencies": {
-    "@electron-forge/cli": "^8.0.1",
-    "@electron-forge/maker-msix": "^8.0.1",
-    "@electron-forge/maker-zip": "^8.0.1",
+    "@electron-forge/cli": "^8.1.2",
+    "@electron-forge/maker-msix": "^0.0.1",
+    "@electron-forge/maker-zip": "^8.1.2",
     "electron": "^44.6.0"
   },
   "allowScripts": {
