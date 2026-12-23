@@ -533,7 +533,9 @@ test("encrypted backups validate before replacing profiles and records", async (
     { passphrase: "correct horse battery" },
   ]);
   assert.equal(restored.restored, true);
-  assert.equal(service.invoke("auth:current-user", []), null);
+  // A single-profile backup rebinds the restored session during the copy, so
+  // the app never lands on "Select a local profile to continue." after restore.
+  assert.equal(service.invoke("auth:current-user", []).id, first.id);
   service.invoke("auth:login", [
     { email: first.email, password: "backup-password-1" },
   ]);
@@ -636,5 +638,102 @@ test("opening a restored profile database rebinds its cleared session", (t) => {
   const reopened = makeManager();
   assert.equal(reopened.getActiveProfile().id, profile.id);
   assert.equal(reopened.getActiveService().invoke("workouts:list", []).length, 1);
+  reopened.close();
+});
+
+test("restoring a single-profile backup rebinds the session for data pages", async (t) => {
+  const directory = fs.mkdtempSync(
+    path.join(os.tmpdir(), "bodycomp-restore-session-test-"),
+  );
+  const backupPath = path.join(directory, "session.bodycomp");
+  const dialog = {
+    showSaveDialog: async () => ({ canceled: false, filePath: backupPath }),
+    showOpenDialog: async () => ({ canceled: false, filePaths: [backupPath] }),
+    showMessageBox: async () => ({ response: 0 }),
+  };
+  const context = createTestService(dialog);
+  t.after(() => {
+    context.close();
+    fs.rmSync(directory, { recursive: true, force: true });
+  });
+  const { service, database } = context;
+  service.invoke("auth:register", [
+    {
+      email: "session@example.test",
+      displayName: "Session Profile",
+      password: "session-password-1",
+    },
+  ]);
+  const exercise = service
+    .invoke("exercises:list", [])
+    .find((item) => item.name === "Barbell bench press");
+  service.invoke("workouts:create", [
+    {
+      startedAt: new Date().toISOString(),
+      exercises: [
+        { exerciseId: exercise.id, sets: [{ weightKg: 40, reps: 10 }] },
+      ],
+    },
+  ]);
+
+  // Export snapshots always carry a cleared session (active_profile_id
+  // NULL), the state that left restored profiles stuck on "Select a local
+  // profile to continue."
+  const exported = await service.invoke("backup:export", [
+    { passphrase: "correct horse battery" },
+  ]);
+  assert.equal(exported.filePath, backupPath);
+
+  const restored = await service.invoke("backup:restore", [
+    { passphrase: "correct horse battery" },
+  ]);
+  assert.equal(restored.restored, true);
+  const activeProfileId = database
+    .prepare("SELECT active_profile_id FROM app_state WHERE id = 1")
+    .get().active_profile_id;
+  assert.equal(
+    activeProfileId,
+    database.prepare("SELECT id FROM profiles").get().id,
+  );
+  assert.equal(service.invoke("workouts:list", []).length, 1);
+});
+
+test("opening a profile rebinds a database restored from another machine", (t) => {
+  const directory = fs.mkdtempSync(
+    path.join(os.tmpdir(), "bodycomp-mismatch-session-test-"),
+  );
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const makeManager = () =>
+    createProfileManager({ userDataPath: directory, dialog: {}, createService });
+  const manager = makeManager();
+  const profile = manager.create("Old Name");
+  manager.close();
+
+  // Simulate a restore from another machine: the database file keyed by the
+  // registry id now holds a different single profile (different id and name).
+  const foreignId = "11111111-2222-3333-4444-555555555555";
+  const profilePath = path.join(directory, "profiles", `${profile.id}.sqlite`);
+  const foreign = openRawDatabase(profilePath);
+  foreign.exec("PRAGMA foreign_keys = OFF");
+  foreign
+    .prepare("UPDATE profiles SET id = ?, display_name = ? WHERE id = ?")
+    .run(foreignId, "Kyle Bailey", profile.id);
+  foreign
+    .prepare("UPDATE profile_settings SET profile_id = ? WHERE profile_id = ?")
+    .run(foreignId, profile.id);
+  foreign
+    .prepare("UPDATE exercises SET profile_id = ? WHERE profile_id = ?")
+    .run(foreignId, profile.id);
+  foreign.close();
+
+  const reopened = makeManager();
+  assert.equal(reopened.getActiveProfile().displayName, "Kyle Bailey");
+  assert.equal(
+    reopened.getActiveService().invoke("auth:current-user", []).displayName,
+    "Kyle Bailey",
+  );
+  assert.doesNotThrow(() =>
+    reopened.getActiveService().invoke("workouts:list", []),
+  );
   reopened.close();
 });

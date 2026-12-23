@@ -223,6 +223,21 @@ function copyDatabaseContents(database, sourcePath) {
             `SELECT ${columns.join(", ")} FROM restore_source.${table}`,
         );
       }
+      // Exports and sync snapshots always carry a cleared session, and older
+      // backups may predate the app_state session column. Rebind the restored
+      // profile here (when unambiguous) so the app never lands on
+      // "Select a local profile to continue." after a restore.
+      const restoredProfiles = database
+        .prepare("SELECT id FROM profiles ORDER BY created_at, rowid")
+        .all()
+        .map((row) => row.id);
+      database
+        .prepare(
+          restoredProfiles.length === 1
+            ? "UPDATE app_state SET active_profile_id = ? WHERE id = 1"
+            : "UPDATE app_state SET active_profile_id = NULL WHERE id = 1",
+        )
+        .run(...(restoredProfiles.length === 1 ? restoredProfiles : []));
     })();
   } finally {
     database.prepare("DETACH DATABASE restore_source").run();

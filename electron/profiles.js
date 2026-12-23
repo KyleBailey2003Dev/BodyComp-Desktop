@@ -59,15 +59,28 @@ function createProfileManager({ userDataPath, dialog, createService, safeStorage
     active?.service.close();
     const databasePath = getProfileDatabasePath(userDataPath, profile.id);
     const database = openDatabase(databasePath);
-    // Backups and sync snapshots always carry a cleared session, so a profile
-    // database opened for the first time after a restore can have a NULL (or
-    // stale) active_profile_id. Bind the registry-selected profile so data
-    // pages never open on "Select a local profile to continue."
-    const profiles = database.prepare("SELECT id FROM profiles").all();
-    if (profiles.length === 1 && profiles[0].id === profile.id) {
+    // Backups and sync snapshots always carry a cleared session, and the
+    // restored profile id may differ from the registry id that keys this
+    // database file. The database is the source of truth: when it holds
+    // exactly one profile, bind the session to it and refresh the registry
+    // display name, so data pages never open on "Select a local profile to
+    // continue." after a restore from another machine.
+    const profiles = database
+      .prepare("SELECT id, display_name AS displayName FROM profiles")
+      .all();
+    if (profiles.length === 1) {
       database
         .prepare("UPDATE app_state SET active_profile_id = ? WHERE id = 1")
-        .run(profile.id);
+        .run(profiles[0].id);
+      if (
+        profiles[0].displayName &&
+        profiles[0].displayName !== profile.displayName
+      ) {
+        registry
+          .prepare("UPDATE local_profiles SET display_name = ? WHERE id = ?")
+          .run(profiles[0].displayName, profile.id);
+        profile.displayName = profiles[0].displayName;
+      }
     }
     const service = createService({ database, dialog, databasePath, safeStorage });
     active = { ...profile, service };
