@@ -3,6 +3,7 @@
   const status = document.querySelector("#historyStatus");
   let workouts = [];
   let exercises = [];
+  let weightUnit = "kg";
 
   function setStatus(message, kind = "") {
     status.textContent = message;
@@ -32,6 +33,13 @@
 
   function optionalNumber(value) {
     return isBlank(value) ? undefined : Number(value);
+  }
+
+  function displayedWeight(weightKg) {
+    if (isBlank(weightKg)) return "";
+    return String(
+      window.MuscleMapUtils.weightFromKg(Number(weightKg), weightUnit),
+    );
   }
 
   function workoutPayload(workout) {
@@ -188,7 +196,7 @@
       workout.exercises.forEach((exercise) => {
         const section = document.createElement("section");
         section.className = "history-exercise";
-        section.innerHTML = `<div class="history-exercise-header"><label>Exercise<select class="history-exercise-picker"></select></label><button class="text-button remove-history-exercise" type="button">Remove exercise</button></div><label class="notes-field">Exercise notes<textarea class="history-exercise-notes" maxlength="1000" placeholder="Optional notes"></textarea></label><div class="set-table"><div class="set-header"><span>Set</span><span>Weight (kg)</span><span>Reps</span><span>Duration (sec)</span><span>RIR</span><span></span></div><div class="set-rows"></div></div><button class="text-button add-history-set" type="button">+ Add set</button>`;
+        section.innerHTML = `<div class="history-exercise-header"><label>Exercise<select class="history-exercise-picker"></select></label><button class="text-button remove-history-exercise" type="button">Remove exercise</button></div><label class="notes-field">Exercise notes<textarea class="history-exercise-notes" maxlength="1000" placeholder="Optional notes"></textarea></label><div class="set-table"><div class="set-header"><span>Set</span><span>Weight (${weightUnit})</span><span>Reps</span><span>Duration (sec)</span><span>RIR</span><span></span></div><div class="set-rows"></div></div><button class="text-button add-history-set" type="button">+ Add set</button>`;
         const picker = section.querySelector(".history-exercise-picker");
         exercises.forEach((option) => {
           const element = document.createElement("option");
@@ -242,7 +250,7 @@
           const fields = [
             [
               "weightKg",
-              "Weight in kilograms",
+              `Weight in ${weightUnit === "lb" ? "pounds" : "kilograms"}`,
               "number",
               { min: "0", step: "0.5" },
             ],
@@ -263,7 +271,10 @@
           fields.forEach(([field, label, type, attributes]) => {
             const input = document.createElement("input");
             input.type = type;
-            input.value = set[field] ?? "";
+            input.value =
+              field === "weightKg"
+                ? displayedWeight(set.weightKg)
+                : set[field] ?? "";
             Object.entries(attributes).forEach(([name, value]) =>
               input.setAttribute(name, value),
             );
@@ -272,7 +283,15 @@
               `${exercise.name} set ${index + 1} ${label}`,
             );
             input.addEventListener("input", (event) => {
-              set[field] = event.target.value;
+              set[field] =
+                field === "weightKg"
+                  ? event.target.value === ""
+                    ? ""
+                    : window.MuscleMapUtils.weightToKg(
+                        Number(event.target.value),
+                        weightUnit,
+                      )
+                  : event.target.value;
             });
             row.append(input);
           });
@@ -408,12 +427,14 @@
 
   async function load() {
     try {
-      const [savedWorkouts, catalog] = await Promise.all([
+      const [savedWorkouts, catalog, settings] = await Promise.all([
         window.MuscleRecoveryApi.getWorkouts(),
         window.MuscleRecoveryApi.getExercises().catch(() => []),
+        window.MuscleRecoveryApi.getSettings().catch(() => null),
       ]);
       workouts = savedWorkouts;
       exercises = catalog;
+      weightUnit = settings?.weightUnit === "lb" ? "lb" : "kg";
       setStatus(
         exercises.length
           ? ""

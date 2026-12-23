@@ -345,8 +345,10 @@
           weightKg:
             set.weight === ""
               ? undefined
-              : Number(set.weight) *
-                (exercise.weightUnit === "lb" ? 0.45359237 : 1),
+              : window.MuscleMapUtils.weightToKg(
+                  Number(set.weight),
+                  exercise.weightUnit,
+                ),
           reps: Number(set.reps),
           rir: set.rir === "" ? undefined : Number(set.rir),
           completedAt: startedAt,

@@ -1,7 +1,5 @@
 (() => {
   const STORAGE_KEY = "bodyforge-routines";
-  const KG_TO_LB = 2.2046226218;
-  const LB_TO_KG = 0.45359237;
   const SVG_NS = "http://www.w3.org/2000/svg";
   const routineNameInput = document.querySelector("#routineNameInput");
   const routineDays = document.querySelector("#routineDays");
@@ -163,8 +161,9 @@
 
   function displayedWeight(weightKg) {
     if (weightKg === "" || weightKg === null || weightKg === undefined) return "";
-    const value = Number(weightKg) * (weightUnit === "lb" ? KG_TO_LB : 1);
-    return String(Math.round(value * 100) / 100);
+    return String(
+      window.MuscleMapUtils.weightFromKg(Number(weightKg), weightUnit),
+    );
   }
 
   function renderExerciseCard(entry) {
@@ -266,7 +265,7 @@
           row.querySelector(".weight-done"),
           set,
           "weightKg",
-          (value) => value * (weightUnit === "lb" ? LB_TO_KG : 1),
+          (value) => window.MuscleMapUtils.weightToKg(value, weightUnit),
         );
         bindSetInput(row.querySelector(".reps-done"), set, "reps");
         bindSetInput(row.querySelector(".rir-done"), set, "rir");
@@ -322,7 +321,10 @@
         if (!weights?.length) return null;
         return {
           date: new Date(workout.startedAt),
-          weight: Math.max(...weights) * (weightUnit === "lb" ? KG_TO_LB : 1),
+          weight: window.MuscleMapUtils.weightFromKg(
+            Math.max(...weights),
+            weightUnit,
+          ),
         };
       })
       .filter(Boolean)
