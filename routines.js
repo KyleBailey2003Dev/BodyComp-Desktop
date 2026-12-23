@@ -1,5 +1,6 @@
 (() => {
   const STORAGE_KEY = "bodyforge-routines";
+  const SAVE_DEBOUNCE_MS = 500;
   const SVG_NS = "http://www.w3.org/2000/svg";
   const routineNameInput = document.querySelector("#routineNameInput");
   const routineDays = document.querySelector("#routineDays");
@@ -27,19 +28,22 @@
   let weightUnit = "kg";
   let selectedDayId = null;
   let selectedExerciseEntryId = null;
-  let state = loadState();
+  let state = null;
+  let saveTimer = null;
 
-  function loadState() {
-    let saved;
-    try {
-      saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    } catch (error) {
-      setTimeout(
-        () => setStatus(`Saved routine data could not be read: ${error.message}`, "error"),
-        0,
-      );
-    }
+  function defaultRoutine() {
+    return {
+      name: "My Routine",
+      days: [{
+        id: crypto.randomUUID(),
+        name: "Day 1",
+        scheduledAt: new Date().toISOString(),
+        exercises: [],
+      }],
+    };
+  }
 
+  function normalizeState(saved) {
     if (saved && Array.isArray(saved.days) && saved.days.length) {
       saved.days.forEach((day) => {
         if (!day.scheduledAt || Number.isNaN(Date.parse(day.scheduledAt))) {
@@ -61,15 +65,49 @@
       });
       return saved;
     }
-    return {
-      name: "My Routine",
-      days: [{
-        id: crypto.randomUUID(),
-        name: "Day 1",
-        scheduledAt: new Date().toISOString(),
-        exercises: [],
-      }],
-    };
+    return defaultRoutine();
+  }
+
+  function readLegacyState() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (saved && Array.isArray(saved.days) && saved.days.length) return saved;
+    } catch (error) {
+      setTimeout(
+        () => setStatus(`Saved routine data could not be read: ${error.message}`, "error"),
+        0,
+      );
+    }
+    return null;
+  }
+
+  async function initializeRoutine() {
+    let saved = null;
+    try {
+      saved = await window.MuscleRecoveryApi.getRoutine();
+    } catch (error) {
+      // The database is unavailable; fall back to legacy local data.
+      saved = readLegacyState();
+    }
+
+    if (!saved?.days?.length) {
+      // One-time migration from the old localStorage-only storage.
+      const legacy = readLegacyState();
+      if (legacy) {
+        try {
+          saved = await window.MuscleRecoveryApi.saveRoutine(legacy);
+          localStorage.removeItem(STORAGE_KEY);
+        } catch (migrationError) {
+          setStatus(
+            `Routine could not be moved into the database: ${migrationError.message}`,
+            "error",
+          );
+          saved = legacy;
+        }
+      }
+    }
+
+    state = normalizeState(saved ? { name: saved.name, days: saved.days } : null);
   }
 
   function createSet() {
@@ -77,13 +115,27 @@
   }
 
   function saveState() {
+    if (!state) return;
     state.name = routineNameInput.value.trim() || "My Routine";
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (error) {
-      setStatus(`Routine could not be saved on this device: ${error.message}`, "error");
-    }
+    // Editing fires on every keystroke, so batch database writes.
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flushSave, SAVE_DEBOUNCE_MS);
   }
+
+  function flushSave() {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    if (!state) return Promise.resolve();
+    return window.MuscleRecoveryApi.saveRoutine(state).catch((error) => {
+      setStatus(`Routine could not be saved on this device: ${error.message}`, "error");
+    });
+  }
+
+  // A debounced save may still be pending when the window closes; push it
+  // out immediately instead of losing the last edit.
+  window.addEventListener("pagehide", () => {
+    if (saveTimer) flushSave();
+  });
 
   function setStatus(message, kind = "") {
     routineStatus.textContent = message;
@@ -606,7 +658,13 @@
   });
   addExerciseButton.addEventListener("click", addExerciseToDay);
   submitDayButton.addEventListener("click", submitDayWorkouts);
-  routineNameInput.value = state.name || "My Routine";
-  render();
-  loadPageData();
+  initializeRoutine()
+    .then(() => {
+      routineNameInput.value = state.name || "My Routine";
+      render();
+      loadPageData();
+    })
+    .catch((error) => {
+      setStatus(`Routine could not be loaded: ${error.message}`, "error");
+    });
 })();

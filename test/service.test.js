@@ -148,7 +148,12 @@ test("migrations are idempotent when reopening the user database", (t) => {
   const first = openDatabase(databasePath);
   first.close();
   const reopened = openDatabase(databasePath);
-  assert.equal(reopened.pragma("user_version", { simple: true }), 4);
+  assert.equal(reopened.pragma("user_version", { simple: true }), 5);
+  assert.ok(
+    reopened
+      .pragma("table_info(routines)")
+      .some((column) => column.name === "payload"),
+  );
   assert.ok(
     reopened
       .pragma("table_info(exercise_muscles)")
@@ -440,7 +445,7 @@ test("new app database path leaves the legacy database untouched", (t) => {
   const currentPath = getDatabasePath(directory);
   assert.equal(path.basename(currentPath), "bodycomp-v2.sqlite");
   const current = openDatabase(currentPath);
-  assert.equal(current.pragma("user_version", { simple: true }), 4);
+  assert.equal(current.pragma("user_version", { simple: true }), 5);
   current.close();
 
   const preservedLegacy = openRawDatabase(legacyPath, { readonly: true });
@@ -592,7 +597,7 @@ test("restore upgrades encrypted schema-v2 backups before replacing data", async
   service.invoke("auth:login", [
     { email: "v2-restore@example.test", password: "v2-restore-password" },
   ]);
-  assert.equal(database.pragma("user_version", { simple: true }), 4);
+  assert.equal(database.pragma("user_version", { simple: true }), 5);
   assert.equal(
     database
       .prepare("SELECT min(load_factor) AS factor FROM exercise_muscles")
@@ -736,4 +741,189 @@ test("opening a profile rebinds a database restored from another machine", (t) =
     reopened.getActiveService().invoke("workouts:list", []),
   );
   reopened.close();
+});
+
+test("a fresh profile returns the default routine", (t) => {
+  const context = createTestService();
+  t.after(() => context.close());
+  const { service } = context;
+  service.invoke("auth:register", [
+    {
+      email: "routine-default@example.test",
+      displayName: "Routine Default",
+      password: "routine-default-1",
+    },
+  ]);
+  assert.deepEqual(service.invoke("routines:get", []), {
+    name: "My Routine",
+    days: [],
+  });
+});
+
+test("saved routines round-trip through get and save", (t) => {
+  const context = createTestService();
+  t.after(() => context.close());
+  const { service } = context;
+  service.invoke("auth:register", [
+    {
+      email: "routine-roundtrip@example.test",
+      displayName: "Routine Round Trip",
+      password: "routine-roundtrip-1",
+    },
+  ]);
+  const routine = {
+    name: "Push day",
+    days: [
+      {
+        id: "11111111-1111-1111-1111-111111111111",
+        name: "Day 1",
+        scheduledAt: new Date().toISOString(),
+        exercises: [
+          {
+            id: "22222222-2222-2222-2222-222222222222",
+            exerciseId: 1,
+            name: "Barbell bench press",
+            sets: [
+              { weightKg: 60, reps: 8, rir: "" },
+              { weightKg: "", reps: "", rir: "" },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  assert.deepEqual(service.invoke("routines:save", [routine]), routine);
+  assert.deepEqual(service.invoke("routines:get", []), routine);
+  // Saving again replaces the singleton row rather than duplicating it.
+  const renamed = { ...routine, name: "Push day v2" };
+  assert.deepEqual(service.invoke("routines:save", [renamed]), renamed);
+  assert.deepEqual(service.invoke("routines:get", []), renamed);
+});
+
+test("routines:save rejects malformed routine payloads", (t) => {
+  const context = createTestService();
+  t.after(() => context.close());
+  const { service } = context;
+  service.invoke("auth:register", [
+    {
+      email: "routine-validation@example.test",
+      displayName: "Routine Validation",
+      password: "routine-validation-1",
+    },
+  ]);
+  const withSet = (set) => ({
+    name: "Push day",
+    days: [
+      {
+        id: "33333333-3333-3333-3333-333333333333",
+        name: "Day 1",
+        scheduledAt: new Date().toISOString(),
+        exercises: [
+          {
+            id: "44444444-4444-4444-4444-444444444444",
+            exerciseId: 1,
+            name: "Barbell bench press",
+            sets: [set],
+          },
+        ],
+      },
+    ],
+  });
+
+  assert.throws(
+    () => service.invoke("routines:save", [{ days: "nope" }]),
+    /Routine days must be an array/,
+  );
+  assert.throws(
+    () =>
+      service.invoke(
+        "routines:save",
+        [withSet({ weightKg: 10001, reps: 5, rir: 2 })],
+      ),
+    /Routine weight is invalid/,
+  );
+  assert.throws(
+    () =>
+      service.invoke(
+        "routines:save",
+        [withSet({ weightKg: "heavy", reps: 5, rir: 2 })],
+      ),
+    /Routine weight is invalid/,
+  );
+  assert.throws(
+    () =>
+      service.invoke(
+        "routines:save",
+        [withSet({ weightKg: 60, reps: 5, rir: 11 })],
+      ),
+    /Routine RIR is invalid/,
+  );
+  assert.throws(
+    () =>
+      service.invoke("routines:save", [
+        { ...withSet({ weightKg: "", reps: "", rir: "" }), name: "x".repeat(81) },
+      ]),
+    /Routine name must be between 1 and 80 characters/,
+  );
+  // A blank name falls back to the default instead of failing.
+  assert.equal(
+    service.invoke("routines:save", [
+      { ...withSet({ weightKg: "", reps: "", rir: "" }), name: "  " },
+    ]).name,
+    "My Routine",
+  );
+});
+
+test("backup export and restore preserve routines", async (t) => {
+  const directory = fs.mkdtempSync(
+    path.join(os.tmpdir(), "bodycomp-routine-backup-test-"),
+  );
+  const backupPath = path.join(directory, "routine.bodycomp");
+  const dialog = {
+    showSaveDialog: async () => ({ canceled: false, filePath: backupPath }),
+    showOpenDialog: async () => ({ canceled: false, filePaths: [backupPath] }),
+    showMessageBox: async () => ({ response: 0 }),
+  };
+  const context = createTestService(dialog);
+  t.after(() => {
+    context.close();
+    fs.rmSync(directory, { recursive: true, force: true });
+  });
+  const { service } = context;
+  service.invoke("auth:register", [
+    {
+      email: "routine-backup@example.test",
+      displayName: "Routine Backup",
+      password: "routine-backup-1",
+    },
+  ]);
+  const routine = {
+    name: "Backup routine",
+    days: [
+      {
+        id: "55555555-5555-5555-5555-555555555555",
+        name: "Day 1",
+        scheduledAt: new Date().toISOString(),
+        exercises: [
+          {
+            id: "66666666-6666-6666-6666-666666666666",
+            exerciseId: 1,
+            name: "Back squat",
+            sets: [{ weightKg: 100, reps: 5, rir: 1 }],
+          },
+        ],
+      },
+    ],
+  };
+  service.invoke("routines:save", [routine]);
+
+  const exported = await service.invoke("backup:export", [
+    { passphrase: "correct horse battery" },
+  ]);
+  assert.equal(exported.filePath, backupPath);
+  const restored = await service.invoke("backup:restore", [
+    { passphrase: "correct horse battery" },
+  ]);
+  assert.equal(restored.restored, true);
+  assert.deepEqual(service.invoke("routines:get", []), routine);
 });

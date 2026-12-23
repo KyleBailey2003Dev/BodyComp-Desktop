@@ -62,6 +62,8 @@
     deleteWorkout: (id) => invoke("workouts:delete", id),
     getSettings,
     updateSettings: (settings) => invoke("settings:update", settings),
+    getRoutine: () => invoke("routines:get"),
+    saveRoutine: (routine) => invoke("routines:save", routine),
     exportBackup: (payload) => invoke("backup:export", payload),
     restoreBackup: (payload) => invoke("backup:restore", payload),
     getSyncStatus: () => invoke("sync:status"),

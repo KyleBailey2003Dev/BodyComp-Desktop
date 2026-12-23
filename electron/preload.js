@@ -28,6 +28,8 @@ const allowedMethods = new Set([
   "workouts:delete",
   "settings:get",
   "settings:update",
+  "routines:get",
+  "routines:save",
   "backup:export",
   "backup:restore",
   "sync:status",

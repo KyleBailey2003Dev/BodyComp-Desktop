@@ -204,6 +204,28 @@ function validNumber(
   return number;
 }
 
+function requireArray(value, label) {
+  if (!Array.isArray(value)) fail(`${label} must be an array.`);
+  return value;
+}
+
+// Routine set fields keep their empty-string form ("not filled in yet")
+// across a save/load round trip, so unlike validNumber() an empty value
+// is preserved instead of rejected or coerced to null.
+function routineSetNumber(value, label, { integer = false, min = 0, max = Infinity } = {}) {
+  if (value === "") return "";
+  if (
+    typeof value !== "number" ||
+    !Number.isFinite(value) ||
+    value < min ||
+    value > max ||
+    (integer && !Number.isInteger(value))
+  ) {
+    fail(`${label} is invalid.`);
+  }
+  return value;
+}
+
 function readMuscleRecovery(database, profileId, nowMilliseconds = Date.now()) {
   const muscleGroups = database
     .prepare("SELECT id, slug, name FROM muscle_groups ORDER BY id")
@@ -1121,6 +1143,76 @@ function createService({ database, dialog, databasePath, safeStorage }) {
         `UPDATE profile_settings SET ${updates.join(", ")} WHERE profile_id = ?`,
       ).run(...values, profileId);
       return readProfileSettings(db, profileId);
+    },
+    "routines:get()": () => {
+      requireProfile();
+      const row = db
+        .prepare("SELECT name, payload FROM routines WHERE id = 1")
+        .get();
+      if (row) {
+        try {
+          const saved = JSON.parse(row.payload);
+          if (saved && Array.isArray(saved.days)) {
+            return { name: row.name || "My Routine", days: saved.days };
+          }
+        } catch {
+          // Corrupt payload falls through to the default routine.
+        }
+      }
+      return { name: "My Routine", days: [] };
+    },
+    "routines:save(payload)": (payload) => {
+      requireObject(payload, "Routine");
+      requireProfile();
+      const name =
+        typeof payload.name === "string" && payload.name.trim()
+          ? requireText(payload.name, "Routine name", 80)
+          : "My Routine";
+      const days = requireArray(payload.days, "Routine days").map((day) => {
+        requireObject(day, "Routine day");
+        return {
+          id: requireText(day.id, "Routine day id", 100),
+          name: requireText(day.name, "Routine day name", 80),
+          scheduledAt: validDate(day.scheduledAt, "Routine day date"),
+          exercises: requireArray(day.exercises, "Routine exercises").map(
+            (exercise) => {
+              requireObject(exercise, "Routine exercise");
+              return {
+                id: requireText(exercise.id, "Routine exercise id", 100),
+                exerciseId: validNumber(exercise.exerciseId, "Routine exercise", {
+                  integer: true,
+                  min: 1,
+                }),
+                name: requireText(exercise.name, "Routine exercise name", 80),
+                sets: requireArray(exercise.sets, "Routine sets").map((set) => {
+                  requireObject(set, "Routine set");
+                  return {
+                    weightKg: routineSetNumber(set.weightKg, "Routine weight", {
+                      max: 10000,
+                    }),
+                    reps: routineSetNumber(set.reps, "Routine reps", {
+                      integer: true,
+                      max: 10000,
+                    }),
+                    rir: routineSetNumber(set.rir, "Routine RIR", {
+                      integer: true,
+                      max: 10,
+                    }),
+                  };
+                }),
+              };
+            },
+          ),
+        };
+      });
+      db.prepare(
+        `INSERT INTO routines (id, name, payload, updated_at) VALUES (1, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           name = excluded.name,
+           payload = excluded.payload,
+           updated_at = excluded.updated_at`,
+      ).run(name, JSON.stringify({ days }), new Date().toISOString());
+      return { name, days };
     },
     "backup:export(payload)": (payload) => {
       requireProfile();

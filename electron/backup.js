@@ -6,7 +6,7 @@ const { migrateDatabase, openRawDatabase } = require("./database");
 
 const backupFormat = "bodycomp-backup";
 const backupVersion = 1;
-const databaseVersion = 4;
+const databaseVersion = 5;
 const maximumBackupBytes = 512 * 1024 * 1024;
 const tableNames = [
   "profiles",
@@ -19,6 +19,7 @@ const tableNames = [
   "workout_sets",
   "bodyweight_measurements",
   "profile_settings",
+  "routines",
 ];
 
 function fail(message) {
@@ -193,6 +194,7 @@ function copyDatabaseContents(database, sourcePath) {
         "exercise_muscles",
         "exercises",
         "profile_settings",
+        "routines",
         "profiles",
       ]) {
         database.exec(`DELETE FROM ${table}`);
@@ -206,6 +208,7 @@ function copyDatabaseContents(database, sourcePath) {
         "workout_sets",
         "bodyweight_measurements",
         "profile_settings",
+        "routines",
       ]) {
         const sourceColumns = database
           .prepare(`PRAGMA restore_source.table_info(${table})`)
