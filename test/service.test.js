@@ -598,3 +598,43 @@ test("restore upgrades encrypted schema-v2 backups before replacing data", async
     1,
   );
 });
+test("opening a restored profile database rebinds its cleared session", (t) => {
+  const directory = fs.mkdtempSync(
+    path.join(os.tmpdir(), "bodycomp-open-session-test-"),
+  );
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const makeManager = () =>
+    createProfileManager({
+      userDataPath: directory,
+      dialog: {},
+      createService,
+    });
+  const manager = makeManager();
+  const profile = manager.create("Rebind");
+  const exercise = manager
+    .getActiveService()
+    .invoke("exercises:list", [])
+    .find((item) => item.name === "Barbell bench press");
+  manager.getActiveService().invoke("workouts:create", [
+    {
+      startedAt: new Date().toISOString(),
+      exercises: [
+        { exerciseId: exercise.id, sets: [{ weightKg: 60, reps: 8 }] },
+      ],
+    },
+  ]);
+  manager.close();
+
+  // Simulate a restored database whose session was cleared on export.
+  const profilePath = path.join(directory, "profiles", `${profile.id}.sqlite`);
+  const cleared = openRawDatabase(profilePath);
+  cleared
+    .prepare("UPDATE app_state SET active_profile_id = NULL WHERE id = 1")
+    .run();
+  cleared.close();
+
+  const reopened = makeManager();
+  assert.equal(reopened.getActiveProfile().id, profile.id);
+  assert.equal(reopened.getActiveService().invoke("workouts:list", []).length, 1);
+  reopened.close();
+});
