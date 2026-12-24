@@ -1,3 +1,5 @@
+const { listCloudManifests } = require("./sync");
+
 const allowedMethods = new Set([
   "profiles:list",
   "profiles:create",
@@ -35,6 +37,8 @@ const allowedMethods = new Set([
   "sync:disable",
   "sync:sync-now",
   "sync:choose-folder",
+  "sync:set-auto-apply",
+  "sync:list-cloud-profiles",
 ]);
 
 const profileMethods = new Set(["profiles:list", "profiles:create", "profiles:select", "profiles:rename", "profiles:delete", "profiles:current"]);
@@ -49,6 +53,12 @@ function registerIpcHandlers({ ipcMain, getService, getProfileManager, isAppFile
     }
     if (!allowedMethods.has(method)) {
       throw new Error("Unsupported application operation.");
+    }
+
+    // The sign-in screen runs before any profile is open, so cloud-folder
+    // discovery cannot route through the profile-bound data service.
+    if (method === "sync:list-cloud-profiles") {
+      return listCloudManifests();
     }
 
     if (profileMethods.has(method)) {

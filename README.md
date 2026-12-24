@@ -20,7 +20,7 @@ persistence, profile isolation, validation, and backup/restore tests.
 The recovery map uses the locally bundled `body-muscles` library; its Apache
 license and attribution notice are included with the packaged dependency.
 
-The database is created and migrated on first launch. In Settings, users can export an encrypted full-profile backup or restore one after validation and confirmation. The live database must stay in the app-data folder; a user may choose a OneDrive or other synced folder for backup files only.
+The database is created and migrated on first launch. In Settings, users can export an encrypted full-profile backup or restore one after validation and confirmation. The live database must stay in the app-data folder. Settings also offers opt-in cloud-folder sync: encrypted full-profile snapshots are written to a `Body Forge` folder inside a detected cloud-synced folder (such as OneDrive). Automatic pull applies a remote snapshot only on clean devices (no unsaved local changes) and only behind migration, validation, and a local safety snapshot; conflicts keep the manual review UI, and automatic pull is off by default.
 
 ## Local profiles
 

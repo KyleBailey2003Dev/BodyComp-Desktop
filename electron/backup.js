@@ -247,11 +247,46 @@ function copyDatabaseContents(database, sourcePath) {
   }
 }
 
-function createBackupService({ database, dialog, databasePath }) {
-  const safetyDirectory = path.join(
-    path.dirname(databasePath),
-    "restore-safety",
+function safetyDirectoryFor(databasePath) {
+  return path.join(path.dirname(databasePath), "restore-safety");
+}
+
+// Snapshot the live database before destructive replacements (manual restore
+// or automatic cloud apply). Keeps the three most recent snapshots per prefix.
+async function writeSafetySnapshot(database, databasePath, prefix = "before-restore-") {
+  const safetyDirectory = safetyDirectoryFor(databasePath);
+  fs.mkdirSync(safetyDirectory, { recursive: true });
+  const safetyPath = path.join(
+    safetyDirectory,
+    `${prefix}${new Date().toISOString().replace(/[:.]/g, "-")}.sqlite`,
   );
+  await database.backup(safetyPath);
+  const safetyFiles = fs
+    .readdirSync(safetyDirectory)
+    .filter(
+      (name) => name.startsWith(prefix) && name.endsWith(".sqlite"),
+    )
+    .sort()
+    .reverse();
+  for (const name of safetyFiles.slice(3))
+    fs.rmSync(path.join(safetyDirectory, name), { force: true });
+  return safetyPath;
+}
+
+function applySnapshotContents(database, sourcePath) {
+  // migrateDatabase() must run before validateDatabase(): the validator
+  // rejects files whose user_version is older than the current schema.
+  const importedDatabase = openRawDatabase(sourcePath);
+  try {
+    migrateDatabase(importedDatabase);
+  } finally {
+    importedDatabase.close();
+  }
+  validateDatabase(sourcePath);
+  copyDatabaseContents(database, sourcePath);
+}
+
+function createBackupService({ database, dialog, databasePath }) {
 
   async function exportBackup(payload = {}) {
     const passphrase = requirePassphrase(payload.passphrase);
@@ -325,22 +360,7 @@ function createBackupService({ database, dialog, databasePath }) {
       });
       if (confirmation.response !== 0) return { canceled: true };
 
-      fs.mkdirSync(safetyDirectory, { recursive: true });
-      const safetyPath = path.join(
-        safetyDirectory,
-        `before-restore-${new Date().toISOString().replace(/[:.]/g, "-")}.sqlite`,
-      );
-      await database.backup(safetyPath);
-      const safetyFiles = fs
-        .readdirSync(safetyDirectory)
-        .filter(
-          (name) =>
-            name.startsWith("before-restore-") && name.endsWith(".sqlite"),
-        )
-        .sort()
-        .reverse();
-      for (const name of safetyFiles.slice(3))
-        fs.rmSync(path.join(safetyDirectory, name), { force: true });
+      await writeSafetySnapshot(database, databasePath);
       copyDatabaseContents(database, sourcePath);
       return { canceled: false, restored: true };
     } finally {
@@ -352,13 +372,16 @@ function createBackupService({ database, dialog, databasePath }) {
 }
 
 module.exports = {
+  applySnapshotContents,
   copyDatabaseContents,
   createBackupService,
   decodeBackup,
   encodeBackup,
   requirePassphrase,
   removeDatabaseFiles,
+  safetyDirectoryFor,
   temporaryPath,
   validateDatabase,
+  writeSafetySnapshot,
   writeSnapshot,
 };

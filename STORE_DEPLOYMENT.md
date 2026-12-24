@@ -4,7 +4,7 @@
 
 This repository contains a local Electron desktop foundation and Store packaging configuration; it is not yet a submitted or certified Store release. The current Electron Forge MSIX maker builds `.msix` packages but is marked experimental by its maintainers. Pin the toolchain and validate every update.
 
-The renderer loads packaged files and calls a name-allowlisted, validated `contextBridge`/IPC API. SQLite and migrations run in Electron's main process using its bundled Node `node:sqlite` module. There is no local HTTP listener, backend child process, cloud API, or automatic sync. On Windows, current app data is stored in `%APPDATA%\bodycomp-desktop\bodycomp-v2.sqlite`.
+The renderer loads packaged files and calls a name-allowlisted, validated `contextBridge`/IPC API. SQLite and migrations run in Electron's main process using its bundled Node `node:sqlite` module. There is no local HTTP listener, backend child process, or cloud API; the only optional file exchange is user-enabled cloud-folder sync, which writes encrypted snapshots to a local synced folder. On Windows, current app data is stored in `%APPDATA%\bodycomp-desktop\bodycomp-v2.sqlite`.
 
 Node's current documentation classifies `node:sqlite` as Stability 1.2, Release Candidate. Electron 44 is pinned and its runtime is exercised by the packaged-app smoke check, but review this API's stability and compatibility before every Store submission/update. If its status or behavior is unsuitable, replace it with a maintained SQLite binding and add the required native build/rebuild prerequisites.
 
@@ -60,13 +60,13 @@ The maker currently falls back to default package assets. Before submission, rep
 
 ## Backup, privacy, and data handling
 
-The live database stays outside OneDrive and other synced folders because SQLite WAL files are not safe for continuous file sync. Users choose a destination only when exporting a backup or selecting one to restore. Body Forge does not upload or synchronize records automatically.
+The live database stays outside OneDrive and other synced folders because SQLite WAL files are not safe for continuous file sync. Users choose a destination only when exporting a backup or selecting one to restore. Cloud-folder sync is opt-in: when the user enables it in Settings, encrypted snapshots are written to a `Body Forge` folder inside the chosen cloud-synced folder, and automatic pull applies a newer snapshot only on a device without unsaved local changes, behind migration, validation, and a local safety snapshot.
 
 Export creates a consistent SQLite snapshot and encrypts it with AES-256-GCM using a key derived from the user's passphrase with scrypt. The passphrase is required to restore and cannot be recovered. Restore validates the backup format, authentication tag, checksum, database integrity, schema version, and foreign keys before asking for confirmation. It then creates a local pre-restore safety snapshot and replaces all local profiles and records. Restored profiles are signed out and require a password again.
 
 The live database is protected by the current Windows user's profile permissions; device encryption such as BitLocker adds protection at rest. Treat backup files as sensitive, choose a strong unique passphrase and a trusted destination, and remember that copying a backup to a synced folder shares it with that provider/account.
 
-Store listing materials and the privacy policy must explain that workout and body-composition data are sensitive, stored locally by default, and included in backups only at the user's request. Disclose local account behavior, backup encryption, the lost-passphrase limitation, retention after uninstall, and network/telemetry behavior accurately. This build has no app telemetry or cloud account service.
+Store listing materials and the privacy policy must explain that workout and body-composition data are sensitive, stored locally by default, and included in backups only when the user exports a backup or enables cloud folder sync. Disclose local account behavior, backup encryption, the lost-passphrase limitation, retention after uninstall, and network/telemetry behavior accurately. This build has no app telemetry or cloud account service.
 
 ## Offline and package verification
 

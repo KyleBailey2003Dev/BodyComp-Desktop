@@ -4,6 +4,8 @@
   const name = document.querySelector("#newProfileName");
   const create = document.querySelector("#createProfileButton");
   const status = document.querySelector("#authStatus");
+  const cloudStatus = document.querySelector("#cloudSyncStatus");
+  const cloudList = document.querySelector("#cloudSyncList");
 
   function setStatus(message, kind = "") {
     status.textContent = message;
@@ -43,6 +45,43 @@
     }
   }
 
+  // Lists encrypted backups found in detected cloud folders. Runs before any
+  // profile is open, so every failure is fail-soft: an empty or unreadable
+  // cloud folder must never block sign-in.
+  async function loadCloudSync() {
+    try {
+      const entries = await window.MuscleRecoveryApi.listCloudProfiles();
+      cloudList.innerHTML = "";
+      if (!entries.length) {
+        cloudStatus.textContent =
+          "No encrypted cloud backups were found on this device.";
+        const empty = document.createElement("p");
+        empty.className = "empty-state";
+        empty.textContent =
+          "Enable folder sync in Settings to share this profile.";
+        cloudList.append(empty);
+        return;
+      }
+      cloudStatus.textContent = "";
+      for (const entry of entries) {
+        const line = document.createElement("p");
+        line.className = "field-hint";
+        const name = entry.manifest?.displayName || "Unnamed profile";
+        const when = entry.createdAt
+          ? new Date(entry.createdAt).toLocaleString()
+          : "unknown time";
+        line.textContent = `${name} — ${entry.provider} — ${when}`;
+        cloudList.append(line);
+      }
+    } catch (error) {
+      cloudStatus.textContent = "";
+      const empty = document.createElement("p");
+      empty.className = "empty-state";
+      empty.textContent = "Cloud backups could not be listed.";
+      cloudList.append(empty);
+    }
+  }
+
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!form.reportValidity()) return;
@@ -58,4 +97,5 @@
   });
 
   load();
+  loadCloudSync();
 })();

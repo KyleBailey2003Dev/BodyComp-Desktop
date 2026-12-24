@@ -1008,7 +1008,7 @@ test("sync:choose-folder returns the picked folder and enable accepts it", async
   assert.equal(choice.folderPath, picked);
 
   const status = await service.invoke("sync:enable", [
-    { passphrase: "picked-folder-pass", folderPath: picked },
+    { passphrase: "picked folder pass", folderPath: picked },
   ]);
   assert.equal(status.enabled, true);
   assert.equal(status.folderPath, picked);
@@ -1033,4 +1033,399 @@ test("sync:choose-folder reports cancellation", async (t) => {
   ]);
   const choice = await context.service.invoke("sync:choose-folder", []);
   assert.deepEqual(choice, { canceled: true, folderPath: null });
+});
+
+test("scheduled sync pulls a newer remote snapshot, applies it, and skips upload", async (t) => {
+  const cloudDirectory = fs.mkdtempSync(
+    path.join(os.tmpdir(), "bodycomp-cloud-"),
+  );
+  const safeStorage = {
+    isEncryptionAvailable: () => true,
+    encryptString: (value) => Buffer.from(`enc:${value}`, "utf8"),
+    decryptString: (blob) => blob.toString("utf8").replace(/^enc:/, ""),
+  };
+  const context = createTestService({}, safeStorage);
+  t.after(() => {
+    context.close();
+    fs.rmSync(cloudDirectory, { recursive: true, force: true });
+  });
+  const { service, database } = context;
+  service.invoke("auth:register", [
+    {
+      email: "device-one@example.test",
+      displayName: "Device One",
+      password: "device-one-1",
+    },
+  ]);
+  const benchOne = service
+    .invoke("exercises:list", [])
+    .find((item) => item.name === "Barbell bench press");
+  service.invoke("workouts:create", [
+    {
+      startedAt: "2026-01-01T08:00:00.000Z",
+      notes: "Device one workout",
+      exercises: [
+        { exerciseId: benchOne.id, sets: [{ weightKg: 60, reps: 8 }] },
+      ],
+    },
+  ]);
+  const enabled = await service.invoke("sync:enable", [
+    { passphrase: "correct device sync pass", folderPath: cloudDirectory },
+  ]);
+  assert.equal(enabled.enabled, true);
+
+  // Device two: a second machine exports its own data and drops the file
+  // into the same cloud folder.
+  const deviceTwoDirectory = fs.mkdtempSync(
+    path.join(os.tmpdir(), "bodycomp-device-two-"),
+  );
+  const exportPath = path.join(deviceTwoDirectory, "device-two.bodycomp");
+  const deviceTwo = createTestService({
+    showSaveDialog: async () => ({ canceled: false, filePath: exportPath }),
+  });
+  t.after(() => {
+    deviceTwo.close();
+    fs.rmSync(deviceTwoDirectory, { recursive: true, force: true });
+  });
+  deviceTwo.service.invoke("auth:register", [
+    {
+      email: "device-two@example.test",
+      displayName: "Device Two",
+      password: "device-two-1",
+    },
+  ]);
+  const benchTwo = deviceTwo.service
+    .invoke("exercises:list", [])
+    .find((item) => item.name === "Barbell bench press");
+  deviceTwo.service.invoke("workouts:create", [
+    {
+      startedAt: "2026-01-02T08:00:00.000Z",
+      notes: "Device two workout",
+      exercises: [
+        { exerciseId: benchTwo.id, sets: [{ weightKg: 80, reps: 5 }] },
+      ],
+    },
+  ]);
+  await deviceTwo.service.invoke("backup:export", [
+    { passphrase: "correct device sync pass" },
+  ]);
+  const cloudFile = path.join(
+    cloudDirectory,
+    "Body Forge",
+    "bodyforge-sync.bodycomp",
+  );
+  fs.copyFileSync(exportPath, cloudFile);
+
+  // Enable stamped last_synced_at with "now", so pin it into the past to
+  // make the remote count as newer. The enable trial upload does not clear
+  // the dirty flag registration left behind; a real device clears it on its
+  // first scheduled upload, so model a clean, in-sync device here.
+  database
+    .prepare(
+      `UPDATE sync_settings
+       SET last_synced_at = '2020-01-01T00:00:00.000Z', local_dirty = 0
+       WHERE id = 1`,
+    )
+    .run();
+  const autoApply = await service.invoke("sync:set-auto-apply", [
+    { enabled: true },
+  ]);
+  assert.equal(autoApply.autoApply, true);
+
+  const remoteBefore = fs.readFileSync(cloudFile, "utf8");
+  const { createSyncService } = require("../electron/sync");
+  const puller = createSyncService({
+    database,
+    safeStorage,
+    databasePath: path.join(context.directory, "bodycomp.sqlite"),
+  });
+  await puller.runScheduledSync();
+
+  const workouts = service.invoke("workouts:list", []);
+  assert.equal(workouts.length, 1);
+  assert.equal(workouts[0].notes, "Device two workout");
+  assert.equal(
+    service.invoke("auth:current-user", []).displayName,
+    "Device Two",
+  );
+  assert.equal(
+    database
+      .prepare(
+        "SELECT local_dirty AS localDirty FROM sync_settings WHERE id = 1",
+      )
+      .get().localDirty,
+    0,
+  );
+  const remote = JSON.parse(remoteBefore);
+  assert.equal(
+    database
+      .prepare(
+        "SELECT last_synced_at AS lastSyncedAt FROM sync_settings WHERE id = 1",
+      )
+      .get().lastSyncedAt,
+    remote.createdAt,
+  );
+  // The apply skipped this cycle's upload, so the remote file is untouched.
+  assert.equal(fs.readFileSync(cloudFile, "utf8"), remoteBefore);
+});
+
+test("automatic apply snapshots the live database into restore-safety first", async (t) => {
+  const cloudDirectory = fs.mkdtempSync(
+    path.join(os.tmpdir(), "bodycomp-safety-"),
+  );
+  const safeStorage = {
+    isEncryptionAvailable: () => true,
+    encryptString: (value) => Buffer.from(`enc:${value}`, "utf8"),
+    decryptString: (blob) => blob.toString("utf8").replace(/^enc:/, ""),
+  };
+  const context = createTestService({}, safeStorage);
+  t.after(() => {
+    context.close();
+    fs.rmSync(cloudDirectory, { recursive: true, force: true });
+  });
+  const { service, database } = context;
+  service.invoke("auth:register", [
+    {
+      email: "safety@example.test",
+      displayName: "Safety Profile",
+      password: "safety-1",
+    },
+  ]);
+  await service.invoke("sync:enable", [
+    { passphrase: "correct safety sync pass", folderPath: cloudDirectory },
+  ]);
+  // The enable upload already left a readable remote file; pin the sync
+  // time into the past so the scheduled cycle treats it as newer and runs
+  // the automatic apply (which must snapshot before replacing data).
+  database
+    .prepare(
+      `UPDATE sync_settings
+       SET last_synced_at = '2020-01-01T00:00:00.000Z', local_dirty = 0
+       WHERE id = 1`,
+    )
+    .run();
+  await service.invoke("sync:set-auto-apply", [{ enabled: true }]);
+
+  const { createSyncService } = require("../electron/sync");
+  const puller = createSyncService({
+    database,
+    safeStorage,
+    databasePath: path.join(context.directory, "bodycomp.sqlite"),
+  });
+  await puller.runScheduledSync();
+
+  const safetyDirectory = path.join(context.directory, "restore-safety");
+  assert.ok(
+    fs.existsSync(safetyDirectory),
+    "restore-safety directory should exist after an automatic apply",
+  );
+  const safetyFiles = fs
+    .readdirSync(safetyDirectory)
+    .filter(
+      (name) => name.startsWith("before-sync-") && name.endsWith(".sqlite"),
+    );
+  assert.ok(safetyFiles.length >= 1, "a before-sync snapshot should exist");
+  assert.ok(safetyFiles.length <= 3, "no more than three snapshots are kept");
+});
+
+test("local dirty changes block the automatic cloud apply", async (t) => {
+  const cloudDirectory = fs.mkdtempSync(
+    path.join(os.tmpdir(), "bodycomp-dirty-"),
+  );
+  const safeStorage = {
+    isEncryptionAvailable: () => true,
+    encryptString: (value) => Buffer.from(`enc:${value}`, "utf8"),
+    decryptString: (blob) => blob.toString("utf8").replace(/^enc:/, ""),
+  };
+  const context = createTestService({}, safeStorage);
+  t.after(() => {
+    context.close();
+    fs.rmSync(cloudDirectory, { recursive: true, force: true });
+  });
+  const { service, database } = context;
+  service.invoke("auth:register", [
+    {
+      email: "dirty-device@example.test",
+      displayName: "Dirty Device",
+      password: "dirty-device-1",
+    },
+  ]);
+  await service.invoke("sync:enable", [
+    { passphrase: "correct dirty sync pass", folderPath: cloudDirectory },
+  ]);
+  const exercise = service
+    .invoke("exercises:list", [])
+    .find((item) => item.name === "Barbell bench press");
+  service.invoke("workouts:create", [
+    {
+      startedAt: "2026-01-03T08:00:00.000Z",
+      notes: "Local unsynced workout",
+      exercises: [{ exerciseId: exercise.id, sets: [{ weightKg: 90, reps: 3 }] }],
+    },
+  ]);
+  // workouts:create marked the device dirty; make the remote look newer
+  // anyway so the only thing protecting local data is the dirty flag.
+  database
+    .prepare(
+      "UPDATE sync_settings SET last_synced_at = '2020-01-01T00:00:00.000Z' WHERE id = 1",
+    )
+    .run();
+  await service.invoke("sync:set-auto-apply", [{ enabled: true }]);
+
+  const { createSyncService } = require("../electron/sync");
+  const puller = createSyncService({
+    database,
+    safeStorage,
+    databasePath: path.join(context.directory, "bodycomp.sqlite"),
+  });
+  await puller.runScheduledSync();
+
+  const workouts = service.invoke("workouts:list", []);
+  assert.equal(workouts.length, 1);
+  assert.equal(workouts[0].notes, "Local unsynced workout");
+  assert.equal(
+    database
+      .prepare(
+        "SELECT local_dirty AS localDirty FROM sync_settings WHERE id = 1",
+      )
+      .get().localDirty,
+    1,
+    "the dirty flag must survive a blocked apply",
+  );
+  const status = await service.invoke("sync:status", []);
+  assert.equal(status.conflict, true);
+  assert.equal(status.localDirty, true);
+  assert.equal(status.autoApply, true);
+});
+
+test("the uploaded cloud snapshot carries a readable profile manifest", async (t) => {
+  const cloudDirectory = fs.mkdtempSync(
+    path.join(os.tmpdir(), "bodycomp-manifest-"),
+  );
+  const safeStorage = {
+    isEncryptionAvailable: () => true,
+    encryptString: (value) => Buffer.from(`enc:${value}`, "utf8"),
+    decryptString: (blob) => blob.toString("utf8").replace(/^enc:/, ""),
+  };
+  const context = createTestService({}, safeStorage);
+  t.after(() => {
+    context.close();
+    fs.rmSync(cloudDirectory, { recursive: true, force: true });
+  });
+  const { service } = context;
+  service.invoke("auth:register", [
+    {
+      email: "manifest@example.test",
+      displayName: "Manifest Profile",
+      password: "manifest-1",
+    },
+  ]);
+  await service.invoke("sync:enable", [
+    { passphrase: "manifest-sync-pass", folderPath: cloudDirectory },
+  ]);
+  const cloudFile = path.join(
+    cloudDirectory,
+    "Body Forge",
+    "bodyforge-sync.bodycomp",
+  );
+  const { readRemoteManifest } = require("../electron/sync");
+  const remote = readRemoteManifest(cloudFile);
+  assert.ok(remote.createdAt, "the manifest should carry a timestamp");
+  assert.ok(remote.manifest, "the manifest should be attached");
+  assert.equal(
+    remote.manifest.profileId,
+    service.invoke("auth:current-user", []).id,
+  );
+  assert.equal(remote.manifest.displayName, "Manifest Profile");
+  assert.ok(remote.manifest.updatedAt, "the manifest should carry updatedAt");
+});
+
+test("local mutations mark the device dirty while read methods stay clean", async (t) => {
+  const context = createTestService();
+  t.after(() => context.close());
+  const { service, database } = context;
+  service.invoke("auth:register", [
+    {
+      email: "flags@example.test",
+      displayName: "Flag Profile",
+      password: "flag-profile-1",
+    },
+  ]);
+
+  const readDirty = () =>
+    database
+      .prepare(
+        "SELECT local_dirty AS localDirty FROM sync_settings WHERE id = 1",
+      )
+      .get().localDirty;
+  assert.equal(readDirty(), 1, "register writes the database, so it dirties");
+
+  database.prepare("UPDATE sync_settings SET local_dirty = 0 WHERE id = 1").run();
+  for (const [method, payload] of [
+    ["routines:get", []],
+    ["workouts:list", []],
+    ["settings:get", []],
+    ["exercises:list", []],
+    ["custom-exercises:list", []],
+    ["muscle-groups:list", []],
+    ["bodyweight:list", []],
+    ["progression:list", []],
+    ["auth:current-user", []],
+    ["sync:status", []],
+  ]) {
+    await service.invoke(method, payload);
+    assert.equal(readDirty(), 0, `${method} should not mark the device dirty`);
+  }
+
+  const exercise = service
+    .invoke("exercises:list", [])
+    .find((item) => item.name === "Barbell bench press");
+  const routine = {
+    name: "Flag routine",
+    days: [
+      {
+        id: "55555555-5555-5555-5555-555555555555",
+        name: "Day 1",
+        scheduledAt: new Date().toISOString(),
+        exercises: [
+          {
+            id: "66666666-6666-6666-6666-666666666666",
+            exerciseId: exercise.id,
+            name: exercise.name,
+            sets: [{ weightKg: 70, reps: 6, rir: 1 }],
+          },
+        ],
+      },
+    ],
+  };
+  service.invoke("routines:save", [routine]);
+  assert.equal(readDirty(), 1, "routines:save should mark the device dirty");
+  database.prepare("UPDATE sync_settings SET local_dirty = 0 WHERE id = 1").run();
+  service.invoke("workouts:create", [
+    {
+      startedAt: "2026-01-04T08:00:00.000Z",
+      exercises: [{ exerciseId: exercise.id, sets: [{ weightKg: 70, reps: 6 }] }],
+    },
+  ]);
+  assert.equal(readDirty(), 1, "workouts:create should mark the device dirty");
+  database.prepare("UPDATE sync_settings SET local_dirty = 0 WHERE id = 1").run();
+
+  // Sync preferences are device-local, so toggling them never dirties.
+  const toggled = await service.invoke("sync:set-auto-apply", [
+    { enabled: true },
+  ]);
+  assert.equal(toggled.autoApply, true);
+  assert.equal(readDirty(), 0, "sync settings are device-local, not data");
+  const status = await service.invoke("sync:status", []);
+  assert.equal(status.autoApply, true);
+
+  let threw = false;
+  try {
+    await service.invoke("sync:set-auto-apply", [{ enabled: "yes" }]);
+  } catch (error) {
+    threw = true;
+    assert.match(error.message, /Automatic apply must be true or false/);
+  }
+  assert.ok(threw, "a non-boolean auto-apply payload should be rejected");
+  assert.equal(readDirty(), 0, "a failed toggle must not dirty the device");
 });

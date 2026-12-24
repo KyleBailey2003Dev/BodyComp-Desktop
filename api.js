@@ -71,6 +71,8 @@
     disableSync: () => invoke("sync:disable"),
     syncNow: (payload) => invoke("sync:sync-now", payload),
     chooseSyncFolder: () => invoke("sync:choose-folder"),
+    setSyncAutoApply: (enabled) => invoke("sync:set-auto-apply", { enabled }),
+    listCloudProfiles: () => invoke("sync:list-cloud-profiles"),
     getCurrentUser: async () => {
       currentUser = await invoke("profiles:current");
       return currentUser;

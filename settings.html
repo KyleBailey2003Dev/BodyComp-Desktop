@@ -166,9 +166,12 @@
             backup above.
           </p>
           <p>
-            Records are never downloaded or restored automatically. If a
-            newer backup already exists in the folder, uploading pauses until
-            you restore it manually or choose to overwrite it.
+            By default, records are never downloaded. If a newer backup already
+            exists in the folder, uploading pauses until you restore it
+            manually or choose to overwrite it. With Automatic apply enabled,
+            a newer cloud backup is applied on this device automatically, but
+            only while this device has no unsynced changes; a local safety
+            snapshot is kept before every automatic replacement.
           </p>
           <p id="syncFolder" class="form-status"></p>
           <label for="syncFolderCandidates">Detected cloud folders</label>
@@ -209,6 +212,10 @@
           <label for="syncOverwrite">
             <input id="syncOverwrite" type="checkbox" />
             Overwrite the remote backup even when it is newer
+          </label>
+          <label for="syncAutoApply">
+            <input id="syncAutoApply" type="checkbox" />
+            Automatically apply changes from the cloud folder
           </label>
           <p
             id="syncStatus"

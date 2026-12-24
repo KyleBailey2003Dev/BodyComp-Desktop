@@ -37,6 +37,8 @@ const allowedMethods = new Set([
   "sync:disable",
   "sync:sync-now",
   "sync:choose-folder",
+  "sync:set-auto-apply",
+  "sync:list-cloud-profiles",
 ]);
 
 contextBridge.exposeInMainWorld("bodyCompDesktop", {

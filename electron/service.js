@@ -375,7 +375,7 @@ function readMuscleRecovery(database, profileId, nowMilliseconds = Date.now()) {
 function createService({ database, dialog, databasePath, safeStorage }) {
   let db = database;
   const backup = createBackupService({ database, dialog, databasePath });
-  const sync = createSyncService({ database, safeStorage });
+  const sync = createSyncService({ database, safeStorage, databasePath });
 
   function activeProfileId() {
     return db
@@ -1255,6 +1255,10 @@ function createService({ database, dialog, databasePath, safeStorage }) {
       requireProfile();
       return chooseCloudFolder();
     },
+    "sync:set-auto-apply(payload)": (payload) => {
+      requireProfile();
+      return sync.setAutoApply(payload);
+    },
   };
 
   for (const profile of db.prepare("SELECT id FROM profiles").all())
@@ -1262,13 +1266,50 @@ function createService({ database, dialog, databasePath, safeStorage }) {
 
   sync.start();
 
+  // Operations that never modify synced data. Everything else marks the
+  // device locally dirty so the automatic cloud pull knows this device has
+  // unsynced changes and must not be overwritten. Read-only list/get calls
+  // run on every page load and must not count as changes.
+  const readOnlyMethods = new Set([
+    "settings:get",
+    "routines:get",
+    "recovery:get",
+    "progression:list",
+    "bodyweight:list",
+    "exercises:list",
+    "custom-exercises:list",
+    "muscle-groups:list",
+    "workouts:list",
+    "auth:current-user",
+    "backup:export",
+    "local:bootstrap-profile",
+    // Sync operations maintain the dirty flag themselves.
+    "sync:status",
+    "sync:enable",
+    "sync:disable",
+    "sync:sync-now",
+    "sync:choose-folder",
+    "sync:set-auto-apply",
+    "sync:list-cloud-profiles",
+  ]);
+
+  function markLocalDirty() {
+    try {
+      db.prepare("UPDATE sync_settings SET local_dirty = 1 WHERE id = 1").run();
+    } catch {
+      // Never block an application operation on the dirty flag.
+    }
+  }
+
   return {
     invoke(method, args) {
       const matching = Object.entries(methods).find(([signature]) =>
         signature.startsWith(`${method}(`),
       );
       if (!matching) fail("This application operation is not available yet.");
-      return matching[1](...args);
+      const result = matching[1](...args);
+      if (!readOnlyMethods.has(method)) markLocalDirty();
+      return result;
     },
     close() {
       sync.stop();

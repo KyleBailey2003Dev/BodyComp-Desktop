@@ -20,6 +20,9 @@
           <label>New profile name<input id="newProfileName" maxlength="80" autocomplete="off" required /></label>
           <button id="createProfileButton" class="button" type="submit">Create profile</button>
         </form>
+        <p class="eyebrow">Cloud folder sync</p>
+        <p id="cloudSyncStatus" class="field-hint"></p>
+        <div id="cloudSyncList" class="profile-list" aria-live="polite"></div>
         <p class="field-hint">Profiles are separate local databases, not password-protected accounts. Use separate Windows logins for operating-system privacy.</p>
       </section>
     </main>

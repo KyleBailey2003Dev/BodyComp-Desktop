@@ -77,6 +77,7 @@
   const toggleButton = document.querySelector("#syncToggle");
   const syncButton = document.querySelector("#syncNow");
   const overwriteBox = document.querySelector("#syncOverwrite");
+  const autoApplyBox = document.querySelector("#syncAutoApply");
   const status = document.querySelector("#syncStatus");
   let currentState = null;
   // Folder the user picked explicitly (dialog or dropdown); passed to
@@ -92,6 +93,7 @@
     toggleButton.disabled = busy;
     chooseFolderButton.disabled = busy;
     syncButton.disabled = busy || !currentState?.enabled;
+    autoApplyBox.disabled = busy || !currentState?.enabled;
   }
 
   function renderCandidates(state) {
@@ -128,6 +130,8 @@
       ? "New sync passphrase (leave empty to keep the current one)"
       : "Sync passphrase";
     syncButton.disabled = !state.enabled;
+    autoApplyBox.checked = Boolean(state.autoApply);
+    autoApplyBox.disabled = !state.enabled;
     if (state.lastError) {
       setStatus(state.lastError, "error");
     } else if (state.conflict && state.enabled) {
@@ -191,6 +195,20 @@
   candidatesSelect.addEventListener("change", () => {
     pendingFolder = candidatesSelect.value || null;
     render(currentState || {});
+  });
+
+  autoApplyBox.addEventListener("change", async () => {
+    setBusy(true);
+    try {
+      render(
+        await window.MuscleRecoveryApi.setSyncAutoApply(autoApplyBox.checked),
+      );
+    } catch (error) {
+      autoApplyBox.checked = !autoApplyBox.checked;
+      setStatus(error.message || "Unable to update automatic apply.", "error");
+    } finally {
+      setBusy(false);
+    }
   });
 
   chooseFolderButton.addEventListener("click", async () => {
