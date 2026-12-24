@@ -119,16 +119,28 @@
   function render(state) {
     currentState = state;
     const folder = pendingFolder || state.folderPath || state.suggestedFolderPath;
-    folderLine.textContent = folder
-      ? `Sync folder: ${folder}`
-      : "No cloud folder was detected on this device. Choose a folder to continue.";
+    const lines = [];
+    if (state.syncFile) lines.push(`Sync file: ${state.syncFile}`);
+    if (folder) lines.push(`Sync folder: ${folder}`);
+    else
+      lines.push(
+        "No cloud folder was detected on this device. Choose a folder to continue.",
+      );
+    if (state.enabled) {
+      lines.push(
+        state.pointerAvailable
+          ? "Other devices find this folder automatically — enable sync there with the same passphrase."
+          : "This folder is not inside a detected cloud folder, so other devices must pick it manually.",
+      );
+    }
+    folderLine.textContent = lines.join(" ");
     renderCandidates(state);
     toggleButton.textContent = state.enabled
       ? "Disable sync"
       : "Enable sync";
     passphraseLabel.textContent = state.enabled
       ? "New sync passphrase (leave empty to keep the current one)"
-      : "Sync passphrase";
+      : "Sync passphrase — enter the same one on other devices to join this backup";
     syncButton.disabled = !state.enabled;
     autoApplyBox.checked = Boolean(state.autoApply);
     autoApplyBox.disabled = !state.enabled;
@@ -174,16 +186,23 @@
     }
     if (!passphrase.reportValidity()) return;
     setBusy(true);
-    setStatus("Uploading encrypted snapshot...");
+    setStatus("Enabling cloud sync...");
     try {
-      render(
-        await window.MuscleRecoveryApi.enableSync({
-          passphrase: passphrase.value,
-          folderPath: pendingFolder || undefined,
-        }),
-      );
+      const result = await window.MuscleRecoveryApi.enableSync({
+        passphrase: passphrase.value,
+        folderPath: pendingFolder || undefined,
+      });
       pendingFolder = null;
-      setStatus("Cloud folder sync is on.", "success");
+      render(result);
+      if (result.joined) {
+        setStatus(
+          "Joined the cloud backup from your other device. Sign in to continue.",
+          "success",
+        );
+        window.setTimeout(() => window.location.assign("auth.html"), 800);
+      } else {
+        setStatus("Cloud folder sync is on.", "success");
+      }
     } catch (error) {
       setStatus(error.message || "Unable to enable sync.", "error");
     } finally {

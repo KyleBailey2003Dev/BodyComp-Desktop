@@ -158,20 +158,26 @@
         >
           <h2 id="syncHeading">Cloud folder sync</h2>
           <p>
-            When enabled, Body Forge uploads an encrypted snapshot of this
-            profile's database to the "Body Forge" folder inside your cloud
-            folder (OneDrive, Dropbox, Google Drive, iCloud, or any folder you
-            pick) every 30 seconds. The file uses the same encrypted format as
-            manual backups, so it can always be restored from Encrypted
-            backup above.
+            Your cloud folder is the single location for all your devices. Pick
+            a folder inside OneDrive (or another cloud folder) once; Body Forge
+            uploads an encrypted snapshot of this profile's database to the
+            "Body Forge" folder inside it every 30 seconds. The file uses the
+            same encrypted format as manual backups, so it can always be
+            restored from Encrypted backup above.
           </p>
           <p>
-            By default, records are never downloaded. If a newer backup already
-            exists in the folder, uploading pauses until you restore it
-            manually or choose to overwrite it. With Automatic apply enabled,
-            a newer cloud backup is applied on this device automatically, but
-            only while this device has no unsynced changes; a local safety
-            snapshot is kept before every automatic replacement.
+            On your other PC, open Body Forge, enter the same sync passphrase
+            and enable sync &mdash; it finds this folder automatically and
+            pulls the newest backup, with no folder picking. Your data then
+            refreshes automatically on both devices. Joining replaces this
+            device's local data with the cloud backup; a safety snapshot of
+            the local data is kept before any replacement.
+          </p>
+          <p>
+            Automatic pull applies a newer cloud backup only while this device
+            has no unsynced changes. If a newer backup exists and this device
+            has local changes, uploading pauses until you restore it manually
+            or choose to overwrite it.
           </p>
           <p id="syncFolder" class="form-status"></p>
           <label for="syncFolderCandidates">Detected cloud folders</label>

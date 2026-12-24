@@ -1429,3 +1429,452 @@ test("local mutations mark the device dirty while read methods stay clean", asyn
   assert.ok(threw, "a non-boolean auto-apply payload should be rejected");
   assert.equal(readDirty(), 0, "a failed toggle must not dirty the device");
 });
+
+const testSafeStorage = {
+  isEncryptionAvailable: () => true,
+  encryptString: (value) => Buffer.from(`enc:${value}`, "utf8"),
+  decryptString: (blob) => blob.toString("utf8").replace(/^enc:/, ""),
+};
+
+function restoreOneDriveEnv(t, previousValue) {
+  t.after(() => {
+    if (previousValue === undefined) delete process.env.OneDrive;
+    else process.env.OneDrive = previousValue;
+  });
+}
+
+test("enabling sync in a cloud subfolder records a location pointer", async (t) => {
+  const cloudRoot = fs.mkdtempSync(
+    path.join(os.tmpdir(), "bodycomp-pointer-root-"),
+  );
+  const syncFolder = path.join(cloudRoot, "Apps", "BodyComp");
+  fs.mkdirSync(syncFolder, { recursive: true });
+  const previousOneDrive = process.env.OneDrive;
+  process.env.OneDrive = cloudRoot;
+  t.after(() => fs.rmSync(cloudRoot, { recursive: true, force: true }));
+  restoreOneDriveEnv(t, previousOneDrive);
+  const context = createTestService({}, testSafeStorage);
+  t.after(() => context.close());
+  const { service } = context;
+  service.invoke("auth:register", [
+    {
+      email: "pointer@example.test",
+      displayName: "Pointer Profile",
+      password: "pointer-1",
+    },
+  ]);
+
+  const status = await service.invoke("sync:enable", [
+    { passphrase: "pointer test sync pass", folderPath: syncFolder },
+  ]);
+  assert.equal(status.enabled, true);
+  assert.equal(status.pointerAvailable, true);
+  assert.equal(
+    status.syncFile,
+    path.join(syncFolder, "Body Forge", "bodyforge-sync.bodycomp"),
+  );
+  assert.equal(
+    status.pointer.folderPath,
+    path.resolve(cloudRoot, path.join("Apps", "BodyComp")),
+  );
+
+  const pointerFile = path.join(cloudRoot, "Body Forge Sync", "location.json");
+  const pointer = JSON.parse(fs.readFileSync(pointerFile, "utf8"));
+  assert.equal(pointer.version, 1);
+  assert.equal(pointer.relativePath, path.join("Apps", "BodyComp"));
+  assert.equal(pointer.provider, "OneDrive");
+
+  // Rewriting with the same location leaves the pointer file untouched.
+  const { writeSyncPointer } = require("../electron/onedrive");
+  const before = fs.readFileSync(pointerFile, "utf8");
+  writeSyncPointer(cloudRoot, syncFolder, "OneDrive");
+  assert.equal(fs.readFileSync(pointerFile, "utf8"), before);
+});
+
+test("a second device joins the picked cloud folder with the passphrase only", async (t) => {
+  const cloudRoot = fs.mkdtempSync(
+    path.join(os.tmpdir(), "bodycomp-join-root-"),
+  );
+  const syncFolder = path.join(cloudRoot, "Apps", "BodyComp");
+  fs.mkdirSync(syncFolder, { recursive: true });
+  const previousOneDrive = process.env.OneDrive;
+  process.env.OneDrive = cloudRoot;
+  t.after(() => fs.rmSync(cloudRoot, { recursive: true, force: true }));
+  restoreOneDriveEnv(t, previousOneDrive);
+
+  // Desktop: pick the folder once, record a workout, enable sync.
+  const desktop = createTestService({}, testSafeStorage);
+  t.after(() => desktop.close());
+  desktop.service.invoke("auth:register", [
+    {
+      email: "desktop-join@example.test",
+      displayName: "Desktop Join Profile",
+      password: "desktop-join-1",
+    },
+  ]);
+  const bench = desktop.service
+    .invoke("exercises:list", [])
+    .find((item) => item.name === "Barbell bench press");
+  desktop.service.invoke("workouts:create", [
+    {
+      startedAt: "2026-01-05T08:00:00.000Z",
+      notes: "Desktop workout",
+      exercises: [{ exerciseId: bench.id, sets: [{ weightKg: 100, reps: 5 }] }],
+    },
+  ]);
+  const desktopStatus = await desktop.service.invoke("sync:enable", [
+    { passphrase: "shared join pass", folderPath: syncFolder },
+  ]);
+  assert.equal(desktopStatus.enabled, true);
+  assert.equal(
+    desktopStatus.joined,
+    undefined,
+    "the first device is a fresh setup, not a join",
+  );
+  assert.ok(
+    fs.existsSync(
+      path.join(syncFolder, "Body Forge", "bodyforge-sync.bodycomp"),
+    ),
+  );
+
+  // Laptop: a fresh machine with no folder picked — enable with the
+  // passphrase only and it must adopt the pointer's folder and join.
+  const laptop = createTestService({}, testSafeStorage);
+  t.after(() => laptop.close());
+  laptop.service.invoke("auth:register", [
+    {
+      email: "laptop-join@example.test",
+      displayName: "Laptop Join Profile",
+      password: "laptop-join-1",
+    },
+  ]);
+  const joined = await laptop.service.invoke("sync:enable", [
+    { passphrase: "shared join pass" },
+  ]);
+  assert.equal(joined.joined, true);
+  assert.equal(joined.enabled, true);
+  assert.equal(
+    joined.folderPath,
+    path.resolve(cloudRoot, "Apps", "BodyComp"),
+    "the laptop resolves the same folder through the pointer",
+  );
+  assert.equal(joined.autoApply, true, "automatic pull is on by default");
+  assert.equal(joined.localDirty, false);
+
+  // The laptop now shows the desktop's data and identity.
+  const workouts = laptop.service.invoke("workouts:list", []);
+  assert.equal(workouts.length, 1);
+  assert.equal(workouts[0].notes, "Desktop workout");
+  assert.equal(
+    laptop.service.invoke("auth:current-user", []).displayName,
+    "Desktop Join Profile",
+  );
+
+  // The join kept a safety snapshot of the laptop's pre-join database.
+  const safetyDirectory = path.join(laptop.directory, "restore-safety");
+  const safetyFiles = fs
+    .readdirSync(safetyDirectory)
+    .filter(
+      (name) => name.startsWith("before-sync-") && name.endsWith(".sqlite"),
+    );
+  assert.ok(safetyFiles.length >= 1, "join snapshots the live database first");
+});
+
+test("joining with the wrong passphrase fails without touching local data", async (t) => {
+  const cloudRoot = fs.mkdtempSync(
+    path.join(os.tmpdir(), "bodycomp-wrongpass-root-"),
+  );
+  const syncFolder = path.join(cloudRoot, "Apps", "BodyComp");
+  fs.mkdirSync(syncFolder, { recursive: true });
+  const previousOneDrive = process.env.OneDrive;
+  process.env.OneDrive = cloudRoot;
+  t.after(() => fs.rmSync(cloudRoot, { recursive: true, force: true }));
+  restoreOneDriveEnv(t, previousOneDrive);
+
+  const desktop = createTestService({}, testSafeStorage);
+  t.after(() => desktop.close());
+  desktop.service.invoke("auth:register", [
+    {
+      email: "desktop-wrong@example.test",
+      displayName: "Desktop Wrong Pass",
+      password: "desktop-wrong-1",
+    },
+  ]);
+  await desktop.service.invoke("sync:enable", [
+    { passphrase: "desktop secret pass", folderPath: syncFolder },
+  ]);
+
+  const laptop = createTestService({}, testSafeStorage);
+  t.after(() => laptop.close());
+  laptop.service.invoke("auth:register", [
+    {
+      email: "laptop-wrong@example.test",
+      displayName: "Laptop Wrong Pass",
+      password: "laptop-wrong-1",
+    },
+  ]);
+  const bench = laptop.service
+    .invoke("exercises:list", [])
+    .find((item) => item.name === "Barbell bench press");
+  laptop.service.invoke("workouts:create", [
+    {
+      startedAt: "2026-01-06T08:00:00.000Z",
+      notes: "Laptop local workout",
+      exercises: [{ exerciseId: bench.id, sets: [{ weightKg: 60, reps: 8 }] }],
+    },
+  ]);
+
+  let error = null;
+  try {
+    await laptop.service.invoke("sync:enable", [
+      { passphrase: "wrong secret pass" },
+    ]);
+  } catch (caught) {
+    error = caught;
+  }
+  assert.ok(error, "joining with the wrong passphrase should fail");
+  assert.match(error.message, /passphrase used on that device/);
+
+  // Nothing changed: sync is still off and the laptop's own data is intact.
+  const status = await laptop.service.invoke("sync:status", []);
+  assert.equal(status.enabled, false);
+  const workouts = laptop.service.invoke("workouts:list", []);
+  assert.equal(workouts.length, 1);
+  assert.equal(workouts[0].notes, "Laptop local workout");
+});
+
+test("location pointers reject malformed, absolute, and traversing paths", () => {
+  const {
+    findPointerTarget,
+    readSyncPointer,
+    writeSyncPointer,
+  } = require("../electron/onedrive");
+  const root = fs.mkdtempSync(
+    path.join(os.tmpdir(), "bodycomp-pointer-validate-"),
+  );
+  try {
+    const candidates = [{ provider: "OneDrive", path: root }];
+    const pointerFile = path.join(root, "Body Forge Sync", "location.json");
+    fs.mkdirSync(path.dirname(pointerFile), { recursive: true });
+
+    assert.equal(findPointerTarget(candidates), null, "no pointer file at all");
+
+    fs.writeFileSync(pointerFile, "{ not json", "utf8");
+    assert.equal(readSyncPointer(root), null, "malformed JSON");
+
+    fs.writeFileSync(
+      pointerFile,
+      JSON.stringify({ version: 1, relativePath: "Apps\\BodyComp" }),
+      "utf8",
+    );
+    assert.equal(readSyncPointer(root), null, "pointer to a missing folder");
+
+    fs.writeFileSync(
+      pointerFile,
+      JSON.stringify({ version: 1, relativePath: "C:\\somewhere\\else" }),
+      "utf8",
+    );
+    assert.equal(readSyncPointer(root), null, "absolute relativePath");
+
+    fs.writeFileSync(
+      pointerFile,
+      JSON.stringify({ version: 1, relativePath: path.join("..", "outside") }),
+      "utf8",
+    );
+    assert.equal(readSyncPointer(root), null, "traversing relativePath");
+
+    fs.writeFileSync(
+      pointerFile,
+      JSON.stringify({ version: 2, relativePath: "Apps" }),
+      "utf8",
+    );
+    assert.equal(readSyncPointer(root), null, "unknown pointer version");
+
+    const target = path.join(root, "Apps", "BodyComp");
+    fs.mkdirSync(target, { recursive: true });
+    writeSyncPointer(root, target, "OneDrive");
+    const found = findPointerTarget(candidates);
+    assert.ok(found, "a valid pointer resolves");
+    assert.equal(found.folderPath, path.resolve(target));
+    assert.equal(found.relativePath, path.join("Apps", "BodyComp"));
+    assert.equal(found.provider, "OneDrive");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the automatic-apply default flips on once and never overrides a user choice", (t) => {
+  const directory = fs.mkdtempSync(
+    path.join(os.tmpdir(), "bodycomp-migrate-"),
+  );
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const { openSyncSettings } = require("../electron/sync");
+  const database = openDatabase(path.join(directory, "bodycomp.sqlite"));
+  try {
+    // Simulate a registry written by an older version: the auto_apply
+    // columns do not exist yet and automatic pull was off.
+    database.exec(
+      `DROP TABLE IF EXISTS sync_settings;
+       CREATE TABLE sync_settings (
+         id INTEGER PRIMARY KEY CHECK (id = 1),
+         enabled INTEGER NOT NULL DEFAULT 0,
+         folder_path TEXT,
+         passphrase_encrypted BLOB,
+         last_synced_at TEXT,
+         last_error TEXT
+       );
+       INSERT INTO sync_settings (id, enabled) VALUES (1, 1);`,
+    );
+    openSyncSettings(database);
+    let row = database
+      .prepare("SELECT * FROM sync_settings WHERE id = 1")
+      .get();
+    assert.equal(row.auto_apply, 1, "the one-time migration turns pull on");
+    assert.equal(row.auto_apply_migrated, 1);
+
+    // A user who later unticks the box keeps that choice across reopens.
+    database
+      .prepare("UPDATE sync_settings SET auto_apply = 0 WHERE id = 1")
+      .run();
+    openSyncSettings(database);
+    row = database.prepare("SELECT * FROM sync_settings WHERE id = 1").get();
+    assert.equal(
+      row.auto_apply,
+      0,
+      "a later user choice must not be re-flipped",
+    );
+  } finally {
+    database.close();
+  }
+});
+
+test("a newer remote at an explicitly picked folder is joined instead of rejected", async (t) => {
+  const cloudRoot = fs.mkdtempSync(
+    path.join(os.tmpdir(), "bodycomp-conflict-root-"),
+  );
+  const syncFolder = path.join(cloudRoot, "Shared");
+  fs.mkdirSync(syncFolder, { recursive: true });
+  t.after(() => fs.rmSync(cloudRoot, { recursive: true, force: true }));
+
+  // First device uploads its snapshot to the shared folder.
+  const first = createTestService({}, testSafeStorage);
+  t.after(() => first.close());
+  first.service.invoke("auth:register", [
+    {
+      email: "first-conflict@example.test",
+      displayName: "First Conflict",
+      password: "first-conflict-1",
+    },
+  ]);
+  const bench = first.service
+    .invoke("exercises:list", [])
+    .find((item) => item.name === "Barbell bench press");
+  first.service.invoke("workouts:create", [
+    {
+      startedAt: "2026-01-07T08:00:00.000Z",
+      notes: "First conflict workout",
+      exercises: [{ exerciseId: bench.id, sets: [{ weightKg: 70, reps: 6 }] }],
+    },
+  ]);
+  await first.service.invoke("sync:enable", [
+    { passphrase: "conflict join pass", folderPath: syncFolder },
+  ]);
+
+  // Second device picks the same folder explicitly and supplies the same
+  // passphrase: the newer remote is joined, not rejected.
+  const second = createTestService({}, testSafeStorage);
+  t.after(() => second.close());
+  second.service.invoke("auth:register", [
+    {
+      email: "second-conflict@example.test",
+      displayName: "Second Conflict",
+      password: "second-conflict-1",
+    },
+  ]);
+  const joined = await second.service.invoke("sync:enable", [
+    { passphrase: "conflict join pass", folderPath: syncFolder },
+  ]);
+  assert.equal(joined.joined, true);
+  assert.equal(joined.folderPath, syncFolder);
+  const workouts = second.service.invoke("workouts:list", []);
+  assert.equal(workouts.length, 1);
+  assert.equal(workouts[0].notes, "First conflict workout");
+
+  // A third device with the wrong passphrase keeps the manual-review error.
+  const third = createTestService({}, testSafeStorage);
+  t.after(() => third.close());
+  third.service.invoke("auth:register", [
+    {
+      email: "third-conflict@example.test",
+      displayName: "Third Conflict",
+      password: "third-conflict-1",
+    },
+  ]);
+  let error = null;
+  try {
+    await third.service.invoke("sync:enable", [
+      { passphrase: "not the pass", folderPath: syncFolder },
+    ]);
+  } catch (caught) {
+    error = caught;
+  }
+  assert.ok(error, "a wrong passphrase cannot join the shared backup");
+  assert.match(error.message, /A newer sync backup already exists/);
+  const thirdStatus = await third.service.invoke("sync:status", []);
+  assert.equal(thirdStatus.enabled, false);
+});
+
+test("a stale stored sync folder is re-resolved through the location pointer", async (t) => {
+  const cloudRoot = fs.mkdtempSync(
+    path.join(os.tmpdir(), "bodycomp-stale-root-"),
+  );
+  const previousOneDrive = process.env.OneDrive;
+  process.env.OneDrive = cloudRoot;
+  t.after(() => fs.rmSync(cloudRoot, { recursive: true, force: true }));
+  restoreOneDriveEnv(t, previousOneDrive);
+  const { writeSyncPointer } = require("../electron/onedrive");
+  const { createSyncService } = require("../electron/sync");
+
+  const context = createTestService({}, testSafeStorage);
+  t.after(() => context.close());
+  const { service, database } = context;
+  service.invoke("auth:register", [
+    {
+      email: "stale-folder@example.test",
+      displayName: "Stale Folder",
+      password: "stale-folder-1",
+    },
+  ]);
+  const originalFolder = path.join(cloudRoot, "Apps", "BodyComp");
+  fs.mkdirSync(originalFolder, { recursive: true });
+  await service.invoke("sync:enable", [
+    { passphrase: "stale folder pass", folderPath: originalFolder },
+  ]);
+
+  // The cloud root moves (reinstalled OneDrive, changed drive letter): the
+  // stored absolute path dies, and the pointer is refreshed to the new spot.
+  const movedFolder = path.join(cloudRoot, "Moved", "BodyComp");
+  fs.mkdirSync(path.dirname(movedFolder), { recursive: true });
+  fs.renameSync(originalFolder, movedFolder);
+  writeSyncPointer(cloudRoot, movedFolder, "OneDrive");
+
+  const puller = createSyncService({
+    database,
+    safeStorage: testSafeStorage,
+    databasePath: path.join(context.directory, "bodycomp.sqlite"),
+  });
+  await puller.runScheduledSync();
+
+  const row = database
+    .prepare(
+      `SELECT folder_path AS folderPath, last_error AS lastError
+       FROM sync_settings WHERE id = 1`,
+    )
+    .get();
+  assert.equal(
+    row.folderPath,
+    path.resolve(movedFolder),
+    "the pointer re-discovers the moved folder",
+  );
+  assert.equal(row.lastError, null, "the rescheduled sync completed cleanly");
+});
