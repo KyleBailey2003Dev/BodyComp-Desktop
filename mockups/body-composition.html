@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Body Composition — Body Forge Glass Mockup</title>
+    <link rel="stylesheet" href="mockups.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <nav class="mock-nav" aria-label="Mockup navigation">
+        <span class="mock-nav-tag">Static mockup — design preview only</span>
+        <div class="mock-nav-links">
+          <a href="home.html">Home</a>
+          <a href="body-composition.html" class="active">Body Composition</a>
+          <a href="routines.html">Routines</a>
+          <a href="settings.html">Settings</a>
+        </div>
+      </nav>
+
+      <header class="titlebar">
+        <div>
+          <p class="eyebrow">Body Forge</p>
+          <h1>Body Composition</h1>
+        </div>
+        <div class="pill-toggle">
+          <a href="home.html" class="pill">Body Map</a>
+          <a href="settings.html" class="pill">Settings</a>
+        </div>
+      </header>
+
+      <section class="composition-layout">
+        <section class="panel" aria-labelledby="measurementHeading">
+          <div>
+            <p class="eyebrow">Measurement</p>
+            <h2 id="measurementHeading">Add measurement</h2>
+          </div>
+          <form class="measurement-form" onsubmit="return false">
+            <label>
+              Recorded date
+              <input type="date" value="2026-12-30" />
+            </label>
+            <label>
+              Weight
+              <span class="input-affix">
+                <input type="number" value="178.4" />
+                <span class="affix-select">lb ▾</span>
+              </span>
+            </label>
+            <label>
+              Body fat
+              <span class="input-affix">
+                <input type="number" value="16.2" />
+                <span class="affix-unit">%</span>
+              </span>
+            </label>
+            <p class="lean-mass-preview">
+              <span class="lean-mass-value">149.5 lb</span>
+              lean mass estimate · 83.8%
+            </p>
+            <div class="form-actions">
+              <button class="button" type="submit">Save measurement</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel" aria-labelledby="historyHeading">
+          <div class="history-header">
+            <div>
+              <p class="eyebrow">Personal records</p>
+              <h2 id="historyHeading">Measurement history</h2>
+            </div>
+            <span class="affix-select">lb ▾</span>
+          </div>
+          <div class="measurement-list">
+            <article class="measurement-item">
+              <div class="measurement-date">
+                <strong>Dec 30, 2026</strong>
+                <span class="delta delta-up">▲ +0.6 lb</span>
+              </div>
+              <div class="measurement-stats">
+                <span><em>Weight</em>178.4 lb</span>
+                <span><em>Body fat</em>16.2%</span>
+                <span><em>Lean mass</em>149.5 lb</span>
+              </div>
+            </article>
+            <article class="measurement-item">
+              <div class="measurement-date">
+                <strong>Dec 23, 2026</strong>
+                <span class="delta delta-down">▼ −0.4%</span>
+              </div>
+              <div class="measurement-stats">
+                <span><em>Weight</em>177.8 lb</span>
+                <span><em>Body fat</em>15.8%</span>
+                <span><em>Lean mass</em>149.7 lb</span>
+              </div>
+            </article>
+            <article class="measurement-item">
+              <div class="measurement-date">
+                <strong>Dec 16, 2026</strong>
+                <span class="delta delta-up">▲ +1.2 lb</span>
+              </div>
+              <div class="measurement-stats">
+                <span><em>Weight</em>178.2 lb</span>
+                <span><em>Body fat</em>16.2%</span>
+                <span><em>Lean mass</em>149.3 lb</span>
+              </div>
+            </article>
+            <article class="measurement-item">
+              <div class="measurement-date">
+                <strong>Dec 9, 2026</strong>
+                <span class="delta delta-flat">— no change</span>
+              </div>
+              <div class="measurement-stats">
+                <span><em>Weight</em>177.0 lb</span>
+                <span><em>Body fat</em>16.2%</span>
+                <span><em>Lean mass</em>148.3 lb</span>
+              </div>
+            </article>
+          </div>
+        </section>
+      </section>
+    </main>
+  </body>
+</html>

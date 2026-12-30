@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Settings — Body Forge Glass Mockup</title>
+    <link rel="stylesheet" href="mockups.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <nav class="mock-nav" aria-label="Mockup navigation">
+        <span class="mock-nav-tag">Static mockup — design preview only</span>
+        <div class="mock-nav-links">
+          <a href="home.html">Home</a>
+          <a href="body-composition.html">Body Composition</a>
+          <a href="routines.html">Routines</a>
+          <a href="settings.html" class="active">Settings</a>
+        </div>
+      </nav>
+
+      <header class="titlebar">
+        <div>
+          <p class="eyebrow">Body Forge</p>
+          <h1>Settings</h1>
+        </div>
+        <div class="profile-chip">
+          <span class="avatar">AK</span>
+          <span>Alex Kim</span>
+          <span class="profile-chip-caret">▾</span>
+        </div>
+      </header>
+
+      <section class="settings-grid">
+        <section class="panel" aria-labelledby="unitsHeading">
+          <div>
+            <p class="eyebrow">Preferences</p>
+            <h2 id="unitsHeading">Units &amp; measurement</h2>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Weight unit</strong>
+              <p class="setting-desc">Used across workouts and body composition.</p>
+            </div>
+            <div class="pill-toggle">
+              <span class="pill active">lb</span>
+              <span class="pill">kg</span>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Display units for history</strong>
+              <p class="setting-desc">Separate from the unit you log with.</p>
+            </div>
+            <div class="pill-toggle">
+              <span class="pill active">lb</span>
+              <span class="pill">kg</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="appearanceHeading">
+          <div>
+            <p class="eyebrow">Look &amp; feel</p>
+            <h2 id="appearanceHeading">Appearance</h2>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Theme</strong>
+              <p class="setting-desc">Pick a surface palette for the app.</p>
+            </div>
+            <div class="swatch-row">
+              <span class="swatch selected" title="Midnight" style="background: linear-gradient(135deg, #171e2b, #2c3747)"></span>
+              <span class="swatch" title="Ocean" style="background: linear-gradient(135deg, #0f2b3d, #14536b)"></span>
+              <span class="swatch" title="Forest" style="background: linear-gradient(135deg, #16241c, #24422f)"></span>
+              <span class="swatch" title="Ember" style="background: linear-gradient(135deg, #2b1a17, #4a2c24)"></span>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Accent color</strong>
+              <p class="setting-desc">Highlight color for buttons and meters.</p>
+            </div>
+            <div class="swatch-row">
+              <span class="swatch selected" title="Sky" style="background: linear-gradient(135deg, #55b7ff, #7c6bff)"></span>
+              <span class="swatch" title="Mint" style="background: linear-gradient(135deg, #34d399, #22d3ee)"></span>
+              <span class="swatch" title="Sunset" style="background: linear-gradient(135deg, #fb923c, #f472b6)"></span>
+            </div>
+          </div>
+        </section>
+        <section class="panel" aria-labelledby="backupHeading">
+          <div>
+            <p class="eyebrow">Your data</p>
+            <h2 id="backupHeading">Backup &amp; restore</h2>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Encrypted full-profile backup</strong>
+              <p class="setting-desc">Last export: Dec 28, 2026 · 7:14 PM</p>
+            </div>
+            <div class="form-actions">
+              <button class="button-secondary" type="button">Export</button>
+              <button class="button-secondary" type="button">Restore…</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="syncHeading">
+          <div>
+            <p class="eyebrow">Multi-device</p>
+            <h2 id="syncHeading">Cloud folder sync</h2>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Enable sync</strong>
+              <p class="setting-desc">Encrypted snapshots in a folder you pick.</p>
+            </div>
+            <span class="switch switch-on"><span class="knob"></span></span>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Sync folder</strong>
+              <p class="setting-desc mono">OneDrive:\Body Forge Sync</p>
+            </div>
+            <button class="button-secondary" type="button">Change…</button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>Auto-apply newer snapshots</strong>
+              <p class="setting-desc">Only on clean devices, behind validation.</p>
+            </div>
+            <span class="switch switch-on"><span class="knob"></span></span>
+          </div>
+          <div class="form-actions">
+            <button class="button" type="button">Sync now</button>
+            <span class="sync-status">● Last synced 12 minutes ago</span>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="profileHeading">
+          <div>
+            <p class="eyebrow">Local profiles</p>
+            <h2 id="profileHeading">Profile</h2>
+          </div>
+          <article class="profile-card selected">
+            <span class="avatar avatar-lg">AK</span>
+            <div class="profile-card-text">
+              <strong>Alex Kim</strong>
+              <p class="setting-desc">Active profile · created Mar 2026</p>
+            </div>
+            <div class="form-actions">
+              <button class="button-secondary" type="button">Rename</button>
+              <button class="button-secondary danger" type="button">Delete</button>
+            </div>
+          </article>
+          <div class="form-actions">
+            <button class="button-secondary" type="button">+ New profile</button>
+            <button class="button-secondary" type="button">Change password</button>
+          </div>
+        </section>
+      </section>
+    </main>
+  </body>
+</html>

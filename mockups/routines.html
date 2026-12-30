@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Routines — Body Forge Glass Mockup</title>
+    <link rel="stylesheet" href="mockups.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <nav class="mock-nav" aria-label="Mockup navigation">
+        <span class="mock-nav-tag">Static mockup — design preview only</span>
+        <div class="mock-nav-links">
+          <a href="home.html">Home</a>
+          <a href="body-composition.html">Body Composition</a>
+          <a href="routines.html" class="active">Routines</a>
+          <a href="settings.html">Settings</a>
+        </div>
+      </nav>
+
+      <header class="titlebar">
+        <div>
+          <p class="eyebrow">Body Forge</p>
+          <h1>Routines</h1>
+        </div>
+        <div class="profile-chip">
+          <span class="avatar">AK</span>
+          <span>My Routine</span>
+        </div>
+      </header>
+
+      <section class="routines-layout" aria-label="Routine builder">
+        <aside class="panel days-panel" aria-label="Routine days">
+          <div class="days-heading">
+            <div>
+              <p class="eyebrow">Routine</p>
+              <h2>My Routine</h2>
+            </div>
+            <button class="text-button" type="button">+ Day</button>
+          </div>
+          <div class="days-list">
+            <button class="day-item selected" type="button">
+              <span class="day-badge">1</span>
+              <span class="day-name">Push</span>
+              <span class="day-count">12 exercises</span>
+            </button>
+            <button class="day-item" type="button">
+              <span class="day-badge">2</span>
+              <span class="day-name">Pull</span>
+              <span class="day-count">10 exercises</span>
+            </button>
+            <button class="day-item" type="button">
+              <span class="day-badge">3</span>
+              <span class="day-name">Legs</span>
+              <span class="day-count">9 exercises</span>
+            </button>
+            <button class="day-item" type="button">
+              <span class="day-badge">4</span>
+              <span class="day-name">Upper</span>
+              <span class="day-count">11 exercises</span>
+            </button>
+          </div>
+        </aside>
+        <section class="panel customizations-panel" aria-label="Customizations">
+          <div class="customizations-heading">
+            <div>
+              <p class="eyebrow">Selected day</p>
+              <h2>Customizations · Day 1 — Push</h2>
+            </div>
+            <div class="day-actions">
+              <button class="button-secondary" type="button">🗓 Date &amp; time</button>
+              <button class="button-secondary danger" type="button">Delete day</button>
+            </div>
+          </div>
+
+          <div class="exercise-list">
+            <article class="exercise-card">
+              <header>
+                <h3>Bench Press</h3>
+                <span class="muscle-tag">Chest</span>
+                <span class="muscle-tag tag-soft">Shoulders</span>
+              </header>
+              <div class="set-row">
+                <span class="set-label">Set 1</span>
+                <span class="set-chip">180 lb</span>
+                <span class="set-chip">× 8</span>
+                <span class="set-chip">RIR 1</span>
+              </div>
+              <div class="set-row">
+                <span class="set-label">Set 2</span>
+                <span class="set-chip">180 lb</span>
+                <span class="set-chip">× 8</span>
+                <span class="set-chip">RIR 1</span>
+              </div>
+              <div class="set-row">
+                <span class="set-label">Set 3</span>
+                <span class="set-chip">180 lb</span>
+                <span class="set-chip">× 7</span>
+                <span class="set-chip">RIR 2</span>
+              </div>
+            </article>
+
+            <article class="exercise-card">
+              <header>
+                <h3>Incline Dumbbell Press</h3>
+                <span class="muscle-tag">Chest</span>
+              </header>
+              <div class="set-row">
+                <span class="set-label">Set 1</span>
+                <span class="set-chip">60 lb</span>
+                <span class="set-chip">× 10</span>
+              </div>
+              <div class="set-row">
+                <span class="set-label">Set 2</span>
+                <span class="set-chip">60 lb</span>
+                <span class="set-chip">× 10</span>
+              </div>
+            </article>
+
+            <article class="exercise-card">
+              <header>
+                <h3>Cable Fly</h3>
+                <span class="muscle-tag">Chest</span>
+              </header>
+              <div class="set-row">
+                <span class="set-label">Set 1</span>
+                <span class="set-chip">35 lb</span>
+                <span class="set-chip">× 12</span>
+              </div>
+            </article>
+          </div>
+
+          <div class="add-exercise">
+            <label for="exercisePicker">Add exercise</label>
+            <div class="add-exercise-row">
+              <select id="exercisePicker">
+                <option>Search exercises…</option>
+              </select>
+              <button class="button-secondary" type="button" disabled>Add</button>
+            </div>
+          </div>
+        </section>
+
+        <aside class="insights-panel" aria-label="Routine summary">
+          <section class="panel">
+            <div>
+              <p class="eyebrow">Selected workout</p>
+              <h2>Progress</h2>
+            </div>
+            <div class="chart" aria-label="Workout progress chart">
+              <div class="chart-bar" style="height: 42%"><span>W1</span></div>
+              <div class="chart-bar" style="height: 55%"><span>W2</span></div>
+              <div class="chart-bar" style="height: 50%"><span>W3</span></div>
+              <div class="chart-bar" style="height: 66%"><span>W4</span></div>
+              <div class="chart-bar" style="height: 74%"><span>W5</span></div>
+              <div class="chart-bar current" style="height: 88%"><span>W6</span></div>
+            </div>
+            <p class="chart-caption">Bench Press · top set weight over 6 weeks</p>
+          </section>
+
+          <section class="panel submit-panel">
+            <div class="summary-row">
+              <span class="set-chip">12 exercises</span>
+              <span class="set-chip">41 total sets</span>
+            </div>
+            <p class="auth-copy">
+              Routine edits are saved automatically on this device. Choose a
+              day and an exercise to review its progress.
+            </p>
+            <button class="button wide" type="button">Submit Workouts for Day 1</button>
+          </section>
+        </aside>
+      </section>
+    </main>
+  </body>
+</html>

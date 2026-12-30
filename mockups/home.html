@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Home — Body Forge Glass Mockup</title>
+    <link rel="stylesheet" href="mockups.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <nav class="mock-nav" aria-label="Mockup navigation">
+        <span class="mock-nav-tag">Static mockup — design preview only</span>
+        <div class="mock-nav-links">
+          <a href="home.html" class="active">Home</a>
+          <a href="body-composition.html">Body Composition</a>
+          <a href="routines.html">Routines</a>
+          <a href="settings.html">Settings</a>
+        </div>
+      </nav>
+
+      <header class="titlebar">
+        <div>
+          <p class="eyebrow">Body Forge</p>
+          <h1>Muscle Recovery Map</h1>
+        </div>
+        <div class="profile-chip">
+          <span class="avatar">AK</span>
+          <span>Alex Kim</span>
+          <span class="profile-chip-caret">▾</span>
+        </div>
+      </header>
+
+      <section class="panel hero">
+        <h2>Welcome to Muscle Recovery Map</h2>
+        <p>Explore your body's recovery status with detailed muscle maps</p>
+      </section>
+
+      <section class="nav-grid" aria-label="Quick actions">
+        <a href="home.html" class="nav-card">
+          <span class="nav-icon">↑</span>
+          <span class="nav-card-label">Front View</span>
+          <span class="nav-card-desc">Recovery heat on the front muscle map</span>
+        </a>
+        <a href="home.html" class="nav-card">
+          <span class="nav-icon">↓</span>
+          <span class="nav-card-label">Back View</span>
+          <span class="nav-card-desc">Recovery heat on the back muscle map</span>
+        </a>
+        <a href="home.html" class="nav-card">
+          <span class="nav-icon">+</span>
+          <span class="nav-card-label">Log Workout</span>
+          <span class="nav-card-desc">Record sets, weight, and effort</span>
+        </a>
+        <a href="home.html" class="nav-card">
+          <span class="nav-icon">⟳</span>
+          <span class="nav-card-label">Workout History</span>
+          <span class="nav-card-desc">Browse every session you've logged</span>
+        </a>
+        <a href="home.html" class="nav-card">
+          <span class="nav-icon">✦</span>
+          <span class="nav-card-label">Encyclopedia</span>
+          <span class="nav-card-desc">Exercise library with muscle detail</span>
+        </a>
+        <a href="routines.html" class="nav-card">
+          <span class="nav-icon">▦</span>
+          <span class="nav-card-label">Routines</span>
+          <span class="nav-card-desc">Build and manage your training days</span>
+        </a>
+      </section>
+      <section class="panel" aria-labelledby="recoveryHeading">
+        <div>
+          <p class="eyebrow">Status</p>
+          <h2 id="recoveryHeading">Recovery Status</h2>
+        </div>
+        <div class="stat-grid">
+          <article>
+            <span>Last workout</span>
+            <strong>Tue · Push Day</strong>
+          </article>
+          <article>
+            <span>Fresh groups</span>
+            <strong>9 of 14</strong>
+          </article>
+          <article>
+            <span>Avg recovery</span>
+            <strong>62%</strong>
+          </article>
+          <article>
+            <span>This week</span>
+            <strong>4 sessions</strong>
+          </article>
+        </div>
+        <div class="recovery-list" aria-label="Muscle group recovery">
+          <div class="recovery-row">
+            <span class="group-name">Chest</span>
+            <div class="meter"><div class="meter-fill" style="width: 85%"></div></div>
+            <span class="meter-value">85%</span>
+          </div>
+          <div class="recovery-row">
+            <span class="group-name">Quads</span>
+            <div class="meter"><div class="meter-fill warn" style="width: 44%"></div></div>
+            <span class="meter-value">44%</span>
+          </div>
+          <div class="recovery-row">
+            <span class="group-name">Hamstrings</span>
+            <div class="meter"><div class="meter-fill" style="width: 71%"></div></div>
+            <span class="meter-value">71%</span>
+          </div>
+          <div class="recovery-row">
+            <span class="group-name">Back</span>
+            <div class="meter"><div class="meter-fill bad" style="width: 22%"></div></div>
+            <span class="meter-value">22%</span>
+          </div>
+          <div class="recovery-row">
+            <span class="group-name">Shoulders</span>
+            <div class="meter"><div class="meter-fill" style="width: 93%"></div></div>
+            <span class="meter-value">93%</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="progressionHeading">
+        <div>
+          <p class="eyebrow">Suggestions</p>
+          <h2 id="progressionHeading">Progression ideas</h2>
+        </div>
+        <p class="progression-intro">
+          Optional suggestions compare your last three usable strongest sets.
+          Load increases require repeated performance and recorded effort;
+          bodyweight sets receive rep-only suggestions.
+        </p>
+        <div class="progression-list">
+          <article class="progression-card">
+            <div>
+              <h3>Bench Press</h3>
+              <p class="why">3 strong sessions at 180 lb × 8 with RIR 1 — ready for more load.</p>
+            </div>
+            <div class="suggested-sets">
+              <span class="set-chip">185 lb × 8</span>
+              <span class="set-chip">185 lb × 8</span>
+              <span class="set-chip">185 lb × 7</span>
+            </div>
+          </article>
+          <article class="progression-card">
+            <div>
+              <h3>Pull-Up</h3>
+              <p class="why">Bodyweight movement — rep-only suggestion based on top sets.</p>
+            </div>
+            <div class="suggested-sets">
+              <span class="set-chip">BW × 10</span>
+              <span class="set-chip">BW × 10</span>
+              <span class="set-chip">BW × 9</span>
+            </div>
+          </article>
+          <article class="progression-card">
+            <div>
+              <h3>Barbell Row</h3>
+              <p class="why">Top set hit 6 reps at 155 lb twice in a row with RIR recorded.</p>
+            </div>
+            <div class="suggested-sets">
+              <span class="set-chip">160 lb × 6</span>
+              <span class="set-chip">160 lb × 6</span>
+              <span class="set-chip">155 lb × 6</span>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
