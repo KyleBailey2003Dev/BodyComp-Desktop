@@ -88,13 +88,18 @@ button {
 .app-shell {
   position: relative;
   z-index: 1;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   width: min(1480px, calc(100% - 28px));
   min-height: 100vh;
   margin: 0 auto;
-  padding: 18px 0;
+  padding: 12px 0;
+}
+
+/* Main content area fills the remaining viewport height */
+.app-shell > :last-child {
+  flex: 1 0 auto;
 }
 
 .titlebar,
@@ -113,21 +118,20 @@ button {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 18px;
+  gap: 14px;
   align-items: center;
-  min-height: 70px;
-  padding: 12px 22px;
+  min-height: 54px;
+  padding: 10px 16px;
   border-radius: var(--radius);
-  max-height: 120px;
 }
 
 .workout-page-titlebar {
-  min-height: 56px;
-  padding: 8px 18px;
+  min-height: 46px;
+  padding: 6px 14px;
 }
 
 .workout-page-titlebar h1 {
-  font-size: 1.8rem;
+  font-size: 1.35rem;
 }
 
 .eyebrow,
@@ -152,7 +156,7 @@ p {
 
 h1 {
   margin-top: 4px;
-  font-size: clamp(1.55rem, 3vw, 2.6rem);
+  font-size: clamp(1.3rem, 2.4vw, 1.9rem);
   line-height: 1;
   background: var(--accent-grad);
   -webkit-background-clip: text;
@@ -194,10 +198,35 @@ h2 {
 .home-page {
   display: grid;
   place-content: center;
-  gap: 24px;
+  gap: 18px;
   width: min(760px, 100%);
-  min-height: calc(100vh - 138px);
+  min-height: calc(100vh - 146px);
   margin: 0 auto;
+}
+
+/* Settings pages: top-aligned, wider, card-grid layout */
+.settings-page {
+  place-content: start;
+  width: min(1180px, 100%);
+  min-height: 0;
+  gap: 16px;
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.settings-grid > .welcome-section {
+  padding: 16px;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-sm);
+  background: var(--glass);
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  text-align: left;
 }
 
 .welcome-section {
@@ -205,7 +234,7 @@ h2 {
 }
 
 .welcome-section h2 {
-  font-size: clamp(1.6rem, 4vw, 2.5rem);
+  font-size: clamp(1.3rem, 3vw, 1.8rem);
 }
 
 .welcome-section p {
@@ -216,16 +245,16 @@ h2 {
 .view-buttons {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 14px;
+  gap: 12px;
 }
 
 .view-button {
   display: grid;
   justify-items: center;
-  gap: 10px;
-  padding: 30px 20px;
+  gap: 8px;
+  padding: 20px 16px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--text);
   box-shadow: var(--shadow);
@@ -263,7 +292,7 @@ h2 {
 
 .workspace {
   display: grid;
-  grid-template-columns: 280px minmax(460px, 1fr) 320px;
+  grid-template-columns: minmax(240px, 280px) minmax(420px, 1fr) minmax(280px, 320px);
   gap: 14px;
   min-height: 0;
   padding: 14px;
@@ -402,19 +431,19 @@ h2 {
 
 .model-panel {
   display: grid;
-  grid-template-rows: auto minmax(730px, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   min-width: 0;
-  min-height: calc(100vh - 148px);
+  min-height: calc(100vh - 166px);
   overflow: hidden;
 }
 
 .canvas-toolbar {
   display: flex;
   justify-content: space-between;
-  gap: 16px;
+  gap: 14px;
   align-items: center;
-  min-height: 66px;
-  padding: 12px 16px;
+  min-height: 52px;
+  padding: 8px 14px;
   border-bottom: 1px solid var(--line);
   background: var(--glass-deep);
 }
@@ -445,7 +474,7 @@ h2 {
 
 .canvas-wrap {
   position: relative;
-  min-height: 730px;
+  min-height: clamp(380px, calc(100vh - 240px), 730px);
   background:
     linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
@@ -460,12 +489,12 @@ h2 {
   display: block;
   width: 100%;
   height: 100%;
-  min-height: 730px;
+  min-height: clamp(380px, calc(100vh - 240px), 730px);
   touch-action: manipulation;
 }
 
 .body-map .body-chart-container {
-  min-height: 730px;
+  min-height: clamp(380px, calc(100vh - 240px), 730px);
   padding: 12px !important;
 }
 
@@ -571,8 +600,8 @@ h2 {
 .routines-layout {
   display: grid;
   grid-template-columns: minmax(250px, 0.75fr) minmax(430px, 1.7fr) minmax(280px, 0.95fr);
-  gap: 16px;
-  min-height: 680px;
+  gap: 14px;
+  min-height: 540px;
 }
 
 .routines-days,
@@ -1525,15 +1554,20 @@ textarea {
 
 /* Navigation Hub - Scalable Top Navigation - Thin Line Style */
 .nav-hub {
+  position: sticky;
+  top: 10px;
+  z-index: 60;
   display: flex;
   justify-content: flex-start;
   align-items: center;
   gap: 6px;
   min-height: 48px;
-  padding: 8px 22px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
+  padding: 8px 16px;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-sm);
+  background: var(--glass-strong);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
   box-shadow: var(--shadow);
 }
 
@@ -1629,17 +1663,19 @@ textarea {
   .nav-hub__list {
     order: 2;
     position: absolute;
-    top: 50px;
-    left: 22px;
+    top: calc(100% + 6px);
+    left: 0;
     flex-direction: column;
     gap: 4px;
-    width: calc(100% - 44px);
+    width: 100%;
     max-height: 0;
     overflow: hidden;
-    background: var(--surface);
-    border: 1px solid var(--line);
+    background: var(--glass-strong);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    border: 1px solid var(--glass-line);
     border-top: none;
-    border-radius: 0 0 8px 8px;
+    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
     padding: 0;
     transition: max-height 0.3s ease;
   }
@@ -1764,9 +1800,9 @@ textarea {
   }
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1280px) {
   .workspace {
-    grid-template-columns: 240px minmax(420px, 1fr);
+    grid-template-columns: minmax(220px, 250px) minmax(0, 1fr);
   }
 
   .details-panel {
@@ -2005,6 +2041,8 @@ dialog#exerciseModal {
   color: var(--text);
   box-shadow: var(--shadow);
   margin: auto;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
 }
 
 dialog#exerciseModal::backdrop {
@@ -2077,4 +2115,37 @@ dialog#exerciseModal[open] {
   .measurement-row-actions {
     justify-content: flex-start;
   }
+}
+
+/* Accessibility: consistent focus ring for interactive elements */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Slim glass scrollbars for internal scroll areas */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--glass-strong);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.2);
+  background-clip: padding-box;
 }
