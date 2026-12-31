@@ -59,9 +59,9 @@
   grid-template-columns: 1fr 1fr;
   gap: 4px;
   padding: 4px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--glass-line);
   border-radius: 8px;
-  background: #0f131a;
+  background: var(--glass-deep);
   margin-bottom: 18px;
 }
 

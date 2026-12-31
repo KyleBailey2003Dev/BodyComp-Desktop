@@ -1,20 +1,29 @@
 :root {
   color-scheme: dark;
-  --bg: #2c3747;
-  --surface: #32415d;
-  --surface-2: #202632;
-  --surface-3: #282f3c;
+  --bg: #171e2b;
+  --surface: #222b3c;
+  --surface-2: rgba(10, 14, 22, 0.45);
+  --surface-3: #2a3346;
+  --glass: rgba(255, 255, 255, 0.055);
+  --glass-strong: rgba(255, 255, 255, 0.09);
+  --glass-line: rgba(255, 255, 255, 0.14);
+  --glass-deep: rgba(10, 14, 22, 0.45);
   --text: #f4f6fb;
-  --muted: #9aa3b2;
-  --quiet: #737d8d;
+  --muted: #a3adc0;
+  --quiet: #7b8496;
   --line: rgba(255, 255, 255, 0.1);
   --line-strong: rgba(255, 255, 255, 0.18);
   --accent: #55b7ff;
+  --accent-2: #7c6bff;
   --accent-soft: rgba(85, 183, 255, 0.16);
+  --accent-grad: linear-gradient(135deg, #55b7ff, #7c6bff);
+  --glow: 0 0 26px rgba(85, 183, 255, 0.28);
   --muscle: #2f7fca;
   --muscle-dim: #235c98;
   --body: #272f3f;
-  --shadow: 0 22px 60px rgba(0, 0, 0, 0.28);
+  --radius: 18px;
+  --radius-sm: 12px;
+  --shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
 }
 
 * {
@@ -29,7 +38,11 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--bg);
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgba(124, 107, 255, 0.16), transparent 60%),
+    radial-gradient(1000px 550px at -10% 110%, rgba(85, 183, 255, 0.14), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
   color: var(--text);
   font-family:
     Inter,
@@ -41,12 +54,40 @@ body {
     sans-serif;
 }
 
+/* Ambient glow blobs — give the frosted glass something to refract */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  width: 46vw;
+  height: 46vw;
+  border-radius: 50%;
+  filter: blur(110px);
+  opacity: 0.32;
+  pointer-events: none;
+  z-index: 0;
+}
+
+body::before {
+  top: -16vw;
+  left: -10vw;
+  background: radial-gradient(circle, rgba(85, 183, 255, 0.75), transparent 65%);
+}
+
+body::after {
+  bottom: -20vw;
+  right: -12vw;
+  background: radial-gradient(circle, rgba(124, 107, 255, 0.7), transparent 65%);
+}
+
 button {
   font: inherit;
   cursor: pointer;
 }
 
 .app-shell {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   gap: 16px;
@@ -59,9 +100,12 @@ button {
 .titlebar,
 .workspace,
 .panel,
-.model-panel {
-  border: 1px solid var(--line);
-  background: var(--surface);
+.model-panel,
+.nav-hub {
+  border: 1px solid var(--glass-line);
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
   box-shadow: var(--shadow);
 }
 
@@ -73,7 +117,7 @@ button {
   align-items: center;
   min-height: 70px;
   padding: 12px 22px;
-  border-radius: 8px;
+  border-radius: var(--radius);
   max-height: 120px;
 }
 
@@ -110,6 +154,10 @@ h1 {
   margin-top: 4px;
   font-size: clamp(1.55rem, 3vw, 2.6rem);
   line-height: 1;
+  background: var(--accent-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 h2 {
@@ -123,7 +171,7 @@ h2 {
   padding: 4px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #0f131a;
+  background: var(--glass-deep);
 }
 
 .view-toggle a {
@@ -219,7 +267,7 @@ h2 {
   gap: 14px;
   min-height: 0;
   padding: 14px;
-  border-radius: 8px;
+  border-radius: var(--radius);
 }
 
 .sidebar,
@@ -232,7 +280,7 @@ h2 {
 
 .panel,
 .model-panel {
-  border-radius: 8px;
+  border-radius: var(--radius);
 }
 
 .panel {
@@ -368,7 +416,7 @@ h2 {
   min-height: 66px;
   padding: 12px 16px;
   border-bottom: 1px solid var(--line);
-  background: #131820;
+  background: var(--glass-deep);
 }
 
 .canvas-toolbar strong {
@@ -401,7 +449,7 @@ h2 {
   background:
     linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    radial-gradient(circle at center, #1c2230, #10141b 72%);
+    radial-gradient(circle at center, var(--surface), var(--bg) 72%);
   background-size:
     42px 42px,
     42px 42px,
@@ -497,7 +545,7 @@ h2 {
 
 .muscle-chip:hover,
 .muscle-chip.active {
-  background-color: #07111a;
+  background-color: var(--accent-soft);
   transform: translateY(-2px);
 }
 
@@ -593,9 +641,11 @@ h2 {
   gap: 7px;
   width: min(280px, calc(100vw - 48px));
   padding: 12px;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--glass-line);
   border-radius: 8px;
-  background: var(--surface);
+  background: var(--glass-strong);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
   box-shadow: var(--shadow);
   color: var(--muted);
   font-size: 0.8rem;
@@ -1105,7 +1155,7 @@ textarea {
   padding: 9px 11px;
   border: 1px solid var(--line-strong);
   border-radius: 7px;
-  background: #111720;
+  background: var(--glass-deep);
   color: var(--text);
   font: inherit;
 }
@@ -1155,16 +1205,24 @@ textarea {
 .button {
   min-height: 42px;
   padding: 9px 15px;
-  background: var(--accent);
-  color: #07111a;
+  background: var(--accent-grad);
+  color: #0b1018;
+  box-shadow: var(--glow);
+  transition: transform 160ms ease, box-shadow 200ms ease;
+}
+
+.button:hover:not(:disabled) {
+  transform: translateY(-1px);
 }
 
 .button:disabled {
   cursor: not-allowed;
   opacity: 0.55;
+  box-shadow: none;
 }
 .button-secondary {
-  background: var(--surface-3);
+  border: 1px solid var(--glass-line);
+  background: var(--glass-strong);
   color: var(--text);
 }
 .text-button {
@@ -1207,8 +1265,8 @@ textarea {
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: var(--accent);
-  color: #07111a;
+  background: var(--accent-grad);
+  color: #0b1018;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1222,8 +1280,10 @@ textarea {
   right: 0;
   margin-top: 8px;
   min-width: 200px;
-  background: var(--surface);
-  border: 1px solid var(--line);
+  background: var(--glass-strong);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid var(--glass-line);
   border-radius: 8px;
   box-shadow: var(--shadow);
   z-index: 1000;
@@ -1532,10 +1592,9 @@ textarea {
 .nav-hub__link {
   display: inline-block;
   padding: 6px 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: 6px;
-  background: transparent;
-  background-color: #3a5581;
+  border: 1px solid var(--glass-line);
+  border-radius: 999px;
+  background: var(--glass-strong);
   color: var(--text);
   text-decoration: none;
   font-size: 0.85rem;
@@ -1545,7 +1604,7 @@ textarea {
 }
 
 .nav-hub__link:hover {
-  background-color: #152b3d;
+  background: rgba(255, 255, 255, 0.14);
   transform: translateY(-2px);
 }
 
@@ -1881,10 +1940,10 @@ textarea {
   place-items: center;
   min-height: 42px;
   padding: 9px 15px;
+  border: 1px solid var(--glass-line);
   border-radius: 7px;
-  background: var(--surface-2);
+  background: var(--glass-strong);
   color: var(--text);
-  background-color: #152b3d;
   transition:
     background-color 0.3s ease,
     transform 0.2s ease;
@@ -1907,10 +1966,9 @@ textarea {
 .exercise-toggle-button {
   min-height: 42px;
   padding: 9px 15px;
-  border: none;
+  border: 1px solid var(--glass-line);
   border-radius: 7px;
-  background: var(--surface-2);
-  background-color: #152b3d;
+  background: var(--glass-strong);
   color: var(--text);
   align-items: center;
   cursor: pointer;
@@ -1936,14 +1994,16 @@ dialog {
 }
 
 dialog#exerciseModal {
-  border: 1px solid rgba(255, 255, 255, 0, 12);
-  border-radius: 16px;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius);
   padding: 24px;
   max-width: 480px;
   width: 90%;
-  background-color: #1a1d24;
-  color: #ffffff;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.7);
+  background-color: var(--glass-strong);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  color: var(--text);
+  box-shadow: var(--shadow);
   margin: auto;
 }
 
@@ -1971,7 +2031,7 @@ dialog#exerciseModal[open] {
   margin-top: 0;
   margin-bottom: 16px;
   line-height: 1.5;
-  color: #cbd5e1;
+  color: var(--muted);
 }
 
 #exercise-details img {
@@ -1980,7 +2040,7 @@ dialog#exerciseModal[open] {
   max-height: 300px;
   object-fit: contain;
   border-radius: 10px;
-  background-color: #0f1115;
+  background-color: var(--glass-deep);
   margin-bottom: 20px;
 }
 
@@ -1989,16 +2049,16 @@ dialog#exerciseModal[open] {
   padding: 12px 16px;
   border: none;
   border-radius: 8px;
-  background-color: #3b82f6;
-  color: #ffffff;
+  background: var(--accent-grad);
+  color: #0b1018;
   font-weight: 600;
   font-size: 1rem;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: filter 0.15s ease;
 }
 
 #close-button:hover {
-  background-color: #2563eb;
+  filter: brightness(1.1);
 }
 
 @media (max-width: 780px) {
