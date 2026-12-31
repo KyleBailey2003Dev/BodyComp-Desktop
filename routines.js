@@ -1,6 +1,5 @@
 (() => {
   const STORAGE_KEY = "bodyforge-routines";
-  const SAVE_DEBOUNCE_MS = 500;
   const SVG_NS = "http://www.w3.org/2000/svg";
   const routineNameInput = document.querySelector("#routineNameInput");
   const routineDays = document.querySelector("#routineDays");
@@ -12,6 +11,11 @@
   const exercisePicker = document.querySelector("#exercisePicker");
   const addExerciseButton = document.querySelector("#addExercise");
   const submitDayButton = document.querySelector("#submitDayWorkouts");
+  const saveChangesButton = document.querySelector("#saveRoutineChanges");
+  const saveIndicator = document.querySelector("#routineSaveIndicator");
+  const saveIndicatorLabel = saveIndicator.querySelector(
+    ".routine-save-indicator-label",
+  );
   const toggleDayDateTimeButton = document.querySelector("#toggleDayDateTime");
   const dayDateTimePanel = document.querySelector("#dayDateTimePanel");
   const dayDateTimeInput = document.querySelector("#dayDateTime");
@@ -22,6 +26,18 @@
   const routineGraph = document.querySelector("#routineGraph");
   const summaryExerciseCount = document.querySelector("#summaryExerciseCount");
   const summarySetCount = document.querySelector("#summarySetCount");
+  const routineMuscleMapFront = document.querySelector("#routineMuscleMapFront");
+  const routineMuscleMapBack = document.querySelector("#routineMuscleMapBack");
+
+  // Compact routine muscle map: red = resting, blue = trained once,
+  // green = trained twice, with load factors blended in between.
+  const MUSCLE_LOAD_COLORS = {
+    rest: "#e05252",
+    once: "#4f7fe0",
+    twice: "#43b06a",
+  };
+  let routineFrontChart = null;
+  let routineBackChart = null;
 
   let exercises = [];
   let workouts = [];
@@ -29,7 +45,8 @@
   let selectedDayId = null;
   let selectedExerciseEntryId = null;
   let state = null;
-  let saveTimer = null;
+  let saveInFlight = null;
+  let saveDirty = false;
 
   function defaultRoutine() {
     return {
@@ -43,6 +60,14 @@
     };
   }
 
+  // Routine set fields must be "" or a finite number for the backend
+  // validator to accept them, so coerce legacy strings and junk values.
+  function normalizeSetNumber(value) {
+    if (value === "" || value === null || value === undefined) return "";
+    const number = Number(value);
+    return Number.isFinite(number) ? number : "";
+  }
+
   function normalizeState(saved) {
     if (saved && Array.isArray(saved.days) && saved.days.length) {
       saved.days.forEach((day) => {
@@ -54,11 +79,14 @@
           if (!exercise.id) exercise.id = crypto.randomUUID();
           exercise.sets = Array.isArray(exercise.sets) ? exercise.sets : [];
           exercise.sets.forEach((set) => {
-            set.weightKg ??= set.weight === "" || set.weight === undefined
-              ? ""
-              : Number(set.weight);
-            set.reps ??= "";
-            set.rir ??= "";
+            set.weightKg = normalizeSetNumber(
+              set.weightKg ??
+                (set.weight === "" || set.weight === undefined
+                  ? ""
+                  : set.weight),
+            );
+            set.reps = normalizeSetNumber(set.reps);
+            set.rir = normalizeSetNumber(set.rir);
           });
           if (!exercise.sets.length) exercise.sets.push(createSet());
         });
@@ -95,7 +123,7 @@
       const legacy = readLegacyState();
       if (legacy) {
         try {
-          saved = await window.MuscleRecoveryApi.saveRoutine(legacy);
+          saved = await window.MuscleRecoveryApi.saveRoutine(routineSavePayload(legacy));
           localStorage.removeItem(STORAGE_KEY);
         } catch (migrationError) {
           setStatus(
@@ -114,27 +142,120 @@
     return { weightKg: "", reps: "", rir: "" };
   }
 
+  function updateSaveChangesButton() {
+    saveChangesButton.disabled = Boolean(saveInFlight);
+  }
+
+  function setSaveIndicator(status, withTime = false) {
+    const labels = {
+      saved: "All changes saved",
+      saving: "Saving\u2026",
+      dirty: "Unsaved changes",
+      error: "Save failed \u2014 press Save changes to retry",
+    };
+    saveIndicator.dataset.state = status;
+    saveIndicatorLabel.textContent =
+      status === "saved" && withTime
+        ? `${labels.saved} \u00b7 ${new Date().toLocaleTimeString([], {
+            hour: "numeric",
+            minute: "2-digit",
+          })}`
+        : labels[status];
+  }
+
+  // Every edit persists immediately. If a write is already in flight, the
+  // newest state is queued and saved once the current write finishes, so no
+  // edit can ever be dropped while still keeping one write at a time.
   function saveState() {
     if (!state) return;
     state.name = routineNameInput.value.trim() || "My Routine";
-    // Editing fires on every keystroke, so batch database writes.
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(flushSave, SAVE_DEBOUNCE_MS);
+    if (saveInFlight) {
+      saveDirty = true;
+      setSaveIndicator("dirty");
+      return;
+    }
+    persistSave();
   }
 
-  function flushSave() {
-    clearTimeout(saveTimer);
-    saveTimer = null;
+  // The backend validates routine sets strictly: reps and RIR must be
+  // integers and every value must sit inside its range. Inputs can hold
+  // values that break those rules mid-typing (e.g. "8.5" reps) and legacy
+  // data can carry strings, so normalize the payload before it is sent;
+  // a save can then never fail because of an in-progress keystroke.
+  function routineSetField(value, { integer = false, max }) {
+    if (value === "" || value === null || value === undefined) return "";
+    const number = Number(value);
+    if (!Number.isFinite(number)) return "";
+    const bounded = Math.min(Math.max(number, 0), max);
+    return integer ? Math.round(bounded) : bounded;
+  }
+
+  function routineSavePayload(source = state) {
+    return {
+      name: String(source.name || "My Routine").slice(0, 80),
+      days: (Array.isArray(source.days) ? source.days : []).map((day) => ({
+        id: day.id,
+        name: String(day.name || "Day").slice(0, 80),
+        scheduledAt: day.scheduledAt,
+        exercises: (Array.isArray(day.exercises) ? day.exercises : []).map(
+          (entry) => ({
+            id: entry.id,
+            exerciseId: Number(entry.exerciseId),
+            name: String(entry.name || "").slice(0, 80),
+            sets: (Array.isArray(entry.sets) ? entry.sets : []).map((set) => ({
+              weightKg: routineSetField(set.weightKg, { max: 10000 }),
+              reps: routineSetField(set.reps, { integer: true, max: 10000 }),
+              rir: routineSetField(set.rir, { integer: true, max: 10 }),
+            })),
+          }),
+        ),
+      })),
+    };
+  }
+
+  function persistSave() {
     if (!state) return Promise.resolve();
-    return window.MuscleRecoveryApi.saveRoutine(state).catch((error) => {
-      setStatus(`Routine could not be saved on this device: ${error.message}`, "error");
-    });
+    saveDirty = false;
+    setSaveIndicator("saving");
+    updateSaveChangesButton();
+    saveInFlight = window.MuscleRecoveryApi.saveRoutine(routineSavePayload()).then(
+      () => {
+        saveInFlight = null;
+        updateSaveChangesButton();
+        if (saveDirty) {
+          persistSave();
+        } else {
+          setSaveIndicator("saved", true);
+        }
+      },
+      (error) => {
+        saveInFlight = null;
+        updateSaveChangesButton();
+        setSaveIndicator("error");
+        setStatus(`Routine could not be saved on this device: ${error.message}`, "error");
+      },
+    );
+    return saveInFlight;
   }
 
-  // A debounced save may still be pending when the window closes; push it
-  // out immediately instead of losing the last edit.
+  // The "Save changes" button always performs a save round trip, so clicking
+  // it gives immediate visible confirmation that the routine is stored.
+  async function saveRoutineChanges() {
+    if (!state || saveInFlight) return;
+    await persistSave();
+  }
+
+  // Wait until every queued edit has reached the database. Used before
+  // submitting a day's workouts.
+  async function ensureSaved() {
+    while (saveInFlight) await saveInFlight;
+    if (saveDirty) await persistSave();
+  }
+
+  // Last-resort net: if the window closes while a save is still queued,
+  // push it out immediately instead of losing the last edit.
   window.addEventListener("pagehide", () => {
-    if (saveTimer) flushSave();
+    if (saveDirty && !saveInFlight) persistSave();
   });
 
   function setStatus(message, kind = "") {
@@ -462,9 +583,95 @@
     routineGraph.replaceChildren(svg);
   }
 
+  function mixHexColors(from, to, amount) {
+    const channels = (hex) =>
+      [1, 3, 5].map((offset) => parseInt(hex.slice(offset, offset + 2), 16));
+    const [fromR, fromG, fromB] = channels(from);
+    const [toR, toG, toB] = channels(to);
+    const channel = (start, end) =>
+      Math.round(start + (end - start) * amount)
+        .toString(16)
+        .padStart(2, "0");
+    return `#${channel(fromR, toR)}${channel(fromG, toG)}${channel(fromB, toB)}`;
+  }
+
+  function createRoutineMuscleMaps() {
+    if (routineFrontChart || !window.BodyMuscles?.BodyChart) return;
+    const colors = {};
+    for (let level = 0; level <= 10; level += 1) {
+      if (level === 0) colors[level] = MUSCLE_LOAD_COLORS.rest;
+      else if (level === 5) colors[level] = MUSCLE_LOAD_COLORS.once;
+      else if (level === 10) colors[level] = MUSCLE_LOAD_COLORS.twice;
+      else if (level < 5)
+        colors[level] = mixHexColors(MUSCLE_LOAD_COLORS.rest, MUSCLE_LOAD_COLORS.once, level / 5);
+      else
+        colors[level] = mixHexColors(
+          MUSCLE_LOAD_COLORS.once,
+          MUSCLE_LOAD_COLORS.twice,
+          (level - 5) / 5,
+        );
+    }
+    Object.assign(window.BodyMuscles.INTENSITY_COLORS, colors);
+
+    routineFrontChart = new window.BodyMuscles.BodyChart(routineMuscleMapFront, {
+      view: window.BodyMuscles.ViewSide.FRONT,
+      bodyState: {},
+      ariaLabel: routineMuscleMapFront.getAttribute("aria-label"),
+      enableTransitions: true,
+    });
+    routineBackChart = new window.BodyMuscles.BodyChart(routineMuscleMapBack, {
+      view: window.BodyMuscles.ViewSide.BACK,
+      bodyState: {},
+      ariaLabel: routineMuscleMapBack.getAttribute("aria-label"),
+      enableTransitions: true,
+    });
+  }
+
+  // Total load per muscle group across every day of the routine, weighted
+  // by each exercise's load factor for that muscle.
+  function routineMuscleScores() {
+    const scores = new Map();
+    if (!state) return scores;
+    const exercisesById = new Map(
+      exercises.map((exercise) => [Number(exercise.id), exercise]),
+    );
+    state.days.forEach((day) => {
+      day.exercises.forEach((entry) => {
+        const exercise = exercisesById.get(Number(entry.exerciseId));
+        (exercise?.muscles || []).forEach((muscle) => {
+          const loadFactor = Number.isFinite(Number(muscle.loadFactor))
+            ? Number(muscle.loadFactor)
+            : 1;
+          scores.set(muscle.slug, (scores.get(muscle.slug) || 0) + loadFactor);
+        });
+      });
+    });
+    return scores;
+  }
+
+  function updateRoutineMuscleMaps() {
+    createRoutineMuscleMaps();
+    if (!routineFrontChart || !window.BodyMapUtils) return;
+    const scores = routineMuscleScores();
+    const bodyState = {};
+    window.BodyMuscles.MUSCLE_MAP.forEach(({ id }) => {
+      const group = window.BodyMapUtils.recoveryGroupForRegion(id);
+      if (!group) return;
+      // One day of full-load primary work lands on blue (5);
+      // twice the load lands on green (10).
+      bodyState[id] = {
+        intensity: Math.min(10, Math.round((scores.get(group) || 0) * 5)),
+        selected: false,
+      };
+    });
+    routineFrontChart.update({ bodyState });
+    routineBackChart.update({ bodyState });
+  }
+
   function render() {
     renderDays();
     renderExercises();
+    updateRoutineMuscleMaps();
   }
 
   async function loadPageData() {
@@ -596,6 +803,8 @@
     submitDayButton.disabled = true;
     setStatus("Submitting workouts...");
     try {
+      // Persist any pending routine edits before logging the workout.
+      await ensureSaved();
       await window.MuscleRecoveryApi.createWorkout(workoutPayload(day));
       setStatus(`${day.name} workout submitted. Your body map has been updated.`, "success");
       try {
@@ -658,9 +867,11 @@
   });
   addExerciseButton.addEventListener("click", addExerciseToDay);
   submitDayButton.addEventListener("click", submitDayWorkouts);
+  saveChangesButton.addEventListener("click", saveRoutineChanges);
   initializeRoutine()
     .then(() => {
       routineNameInput.value = state.name || "My Routine";
+      setSaveIndicator("saved");
       render();
       loadPageData();
     })

@@ -633,6 +633,57 @@ h2 {
   gap: 8px;
 }
 
+.routine-save-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.routine-save-indicator::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--quiet);
+}
+
+.routine-save-indicator[data-state="saving"]::before {
+  background: var(--accent);
+}
+
+.routine-save-indicator[data-state="saved"] {
+  color: #83dba0;
+}
+
+.routine-save-indicator[data-state="saved"]::before {
+  background: #83dba0;
+}
+
+.routine-save-indicator[data-state="dirty"] {
+  color: #e8c26a;
+}
+
+.routine-save-indicator[data-state="dirty"]::before {
+  background: #e8c26a;
+}
+
+.routine-save-indicator[data-state="error"] {
+  color: #ef858b;
+}
+
+.routine-save-indicator[data-state="error"]::before {
+  background: #ef858b;
+}
+
 .routine-date-control {
   position: relative;
 }
@@ -901,17 +952,19 @@ h2 {
 
 .routines-insights {
   display: grid;
-  grid-template-rows: minmax(280px, 1fr) minmax(180px, 0.55fr);
-  gap: 16px;
+  grid-template-rows: minmax(240px, 1fr) auto auto;
+  gap: 12px;
 }
 
 .routine-graph-panel,
 .routine-submit-panel {
   align-content: start;
+  gap: 10px;
+  padding: 12px;
 }
 
 .routine-graph {
-  min-height: 240px;
+  min-height: 190px;
   min-width: 0;
   display: grid;
   place-items: center;
@@ -970,9 +1023,9 @@ h2 {
 }
 
 .routine-submit-panel {
-  grid-template-rows: auto auto 1fr auto;
-  align-content: stretch;
-  min-height: 180px;
+  grid-template-rows: auto auto auto auto;
+  align-content: start;
+  min-height: 0;
 }
 
 .routine-summary {
@@ -984,9 +1037,77 @@ h2 {
   font-weight: 800;
 }
 
+.routine-submit-panel .auth-copy {
+  margin: 0;
+  font-size: 0.78rem;
+}
+
 .routine-submit-panel .button {
-  width: 100%;
-  align-self: end;
+  width: auto;
+  min-height: 34px;
+  justify-self: end;
+  padding: 6px 14px;
+  font-size: 0.82rem;
+}
+
+.routine-muscle-map-panel {
+  align-content: start;
+  gap: 10px;
+  padding: 12px;
+}
+
+.routine-muscle-map {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.routine-muscle-map-view {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.routine-muscle-map-view .body-chart-container {
+  min-height: 0 !important;
+  padding: 4px !important;
+}
+
+.routine-muscle-map-view .body-chart-svg {
+  max-width: 100% !important;
+  max-height: 190px !important;
+}
+
+.routine-muscle-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.routine-muscle-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+}
+
+.legend-rest {
+  background: #e05252;
+}
+
+.legend-once {
+  background: #4f7fe0;
+}
+
+.legend-twice {
+  background: #43b06a;
 }
 
 .workout-form,
@@ -1746,7 +1867,7 @@ textarea {
   .routines-insights {
     grid-column: 1 / -1;
     grid-template-columns: 1fr 1fr;
-    grid-template-rows: minmax(220px, 1fr);
+    grid-template-rows: minmax(220px, 1fr) auto;
   }
 }
 

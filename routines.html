@@ -57,6 +57,21 @@
                   <input id="dayDateTime" type="datetime-local" step="60" required />
                 </div>
               </div>
+              <span
+                id="routineSaveIndicator"
+                class="routine-save-indicator"
+                role="status"
+                aria-live="polite"
+              >
+                <span class="routine-save-indicator-label">All changes saved</span>
+              </span>
+              <button
+                id="saveRoutineChanges"
+                class="button-secondary routine-icon-button"
+                type="button"
+              >
+                Save changes
+              </button>
               <button id="deleteDay" class="button-secondary routine-icon-button" type="button">
                 Delete day
               </button>
@@ -97,15 +112,39 @@
             </div>
           </section>
 
+          <section class="routine-muscle-map-panel panel">
+            <div class="routine-section-heading">
+              <div>
+                <p class="eyebrow">Routine</p>
+                <h2>Muscle load</h2>
+              </div>
+            </div>
+            <div class="routine-muscle-map">
+              <div
+                id="routineMuscleMapFront"
+                class="routine-muscle-map-view"
+                aria-label="Front view of muscles trained across this routine"
+              ></div>
+              <div
+                id="routineMuscleMapBack"
+                class="routine-muscle-map-view"
+                aria-label="Back view of muscles trained across this routine"
+              ></div>
+            </div>
+            <div class="routine-muscle-legend" aria-hidden="true">
+              <span><i class="legend-dot legend-rest"></i>Resting</span>
+              <span><i class="legend-dot legend-once"></i>Trained 1x</span>
+              <span><i class="legend-dot legend-twice"></i>Trained 2x+</span>
+            </div>
+          </section>
+
           <section class="routine-submit-panel panel">
             <div class="routine-summary">
               <span id="summaryExerciseCount">0 exercises</span>
               <span id="summarySetCount">0 total sets</span>
             </div>
             <p id="routineStatus" class="form-status" role="status" aria-live="polite"></p>
-            <p class="auth-copy">
-              Routine edits are saved automatically on this device. Choose a day and an exercise to review its progress.
-            </p>
+            <p class="auth-copy">Edits save automatically. The indicator next to the day controls shows the latest save status.</p>
             <button id="submitDayWorkouts" class="button" type="button" disabled>
               Submit Workouts for Day 1
             </button>
@@ -118,6 +157,8 @@
     <script src="api.js"></script>
     <script src="profile-menu.js"></script>
     <script src="ui-utils.js"></script>
+    <script src="node_modules/body-muscles/dist/umd/body-muscles.umd.min.js"></script>
+    <script src="body-map-utils.js"></script>
     <script src="routines.js"></script>
   </body>
 </html>
